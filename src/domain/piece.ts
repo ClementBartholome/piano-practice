@@ -40,6 +40,15 @@ export interface Piece {
   lastPracticedAt: number | null
   /** Première fois que tout a été maîtrisé. Absent : jamais ; `null` : à une date inconnue. */
   learnedAt?: number | null
+  /** Pense-bête libre. Absente plutôt que vide. */
+  note?: string
+}
+
+export const NOTE_MAX_LENGTH = 500
+
+/** Une note faite d'espaces revient à ne pas en avoir. */
+export function cleanNote(text: string): string | undefined {
+  return text.trim().slice(0, NOTE_MAX_LENGTH) || undefined
 }
 
 export function newSection(id: string, startSec: number, from?: Section): Section {

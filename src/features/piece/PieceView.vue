@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, ref, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { capitalize, formatAgo, formatDuration, formatMonth, formatTime, plural } from '../../domain/format'
-import { STATUS_LABELS, type Piece, type SectionStatus } from '../../domain/piece'
+import { cleanNote, NOTE_MAX_LENGTH, STATUS_LABELS, type Piece, type SectionStatus } from '../../domain/piece'
 import { totalSec, totalTurns, type PracticeSession } from '../../domain/practiceSession'
 import { mainAction, resumeLabel, withStatuses } from '../../domain/repertoire'
 import { absorberOf, describeSections, patchSection, removeSection, type SectionView } from '../../domain/sections'
@@ -51,6 +51,23 @@ async function save(patch: Partial<Piece>) {
   const next = { ...piece.value, ...patch }
   await pieces.save(next)
   piece.value = next
+}
+
+// --- Note libre
+const noteDialog = ref<HTMLDialogElement | null>(null)
+const noteField = ref<HTMLTextAreaElement | null>(null)
+const newNote = ref('')
+
+function openNote() {
+  newNote.value = piece.value?.note ?? ''
+  noteDialog.value?.showModal()
+  // Une note existante s'ouvre d'abord pour être lue : le clavier n'apparaît qu'en touchant le texte.
+  if (!piece.value?.note) noteField.value?.focus()
+}
+
+async function saveNote() {
+  await save({ note: cleanNote(newNote.value) })
+  noteDialog.value?.close()
 }
 
 // --- Noter l'avancement
@@ -122,6 +139,10 @@ async function remove() {
     <p>{{ [piece.source, piece.channel && `vidéo de ${piece.channel}`].filter(Boolean).join(', ') }}</p>
     <p>{{ practice }}</p>
     <p v-if="dates">{{ dates }}</p>
+    <button v-if="piece.note" type="button" class="note" @click="openNote">
+      <span class="sr-only">Modifier la note : </span><span class="excerpt">{{ piece.note }}</span><AppIcon name="edit" :size="22" />
+    </button>
+    <button v-else type="button" class="btn bare add-note" @click="openNote"><AppIcon name="plus" :size="22" />Ajouter une note</button>
 
     <ul>
       <li
@@ -172,6 +193,20 @@ async function remove() {
       </div>
     </dialog>
 
+    <dialog ref="noteDialog" aria-labelledby="note-title">
+      <form @submit.prevent="saveNote">
+        <h2 id="note-title" class="heading" tabindex="-1" autofocus>Note</h2>
+        <textarea
+          ref="noteField" v-model="newNote" class="field" rows="7" :maxlength="NOTE_MAX_LENGTH"
+          aria-labelledby="note-title" placeholder="Doigté, passage à surveiller…"
+        />
+        <div class="choices">
+          <button type="submit" class="btn solid">Enregistrer</button>
+          <button type="button" class="btn outline" @click="noteDialog?.close()">Annuler</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog ref="sectionDialog" aria-labelledby="section-title" @cancel="onSectionCancel">
       <template v-if="isRemoving">
         <h2 id="section-title">Supprimer la section {{ edited?.letter }} ?</h2>
@@ -188,7 +223,7 @@ async function remove() {
         <!-- Le titre prend le focus : sur le champ, le clavier s'ouvrirait et cacherait « Supprimer ». -->
         <h2 id="section-title" class="heading" tabindex="-1" autofocus>Modifier la section {{ edited?.letter }}</h2>
         <input
-          v-model="newName" class="name" maxlength="30" autocomplete="off" enterkeyhint="done"
+          v-model="newName" class="field" maxlength="30" autocomplete="off" enterkeyhint="done"
           :aria-label="`Nom de la section ${edited?.letter}`" placeholder="Refrain, pont…"
         />
         <div class="choices">
@@ -212,6 +247,13 @@ h1 { margin: 8px 0; font-size: clamp(38px, 12.8vw, 56px); line-height: 1; }
 h1.m { font-size: clamp(30px, 9.5vw, 42px); line-height: 1.05; }
 h1.s { font-size: clamp(26px, 7.5vw, 34px); line-height: 1.1; }
 p { font-size: 17px; line-height: 24px; }
+.note { display: flex; align-items: flex-start; gap: 12px; min-height: 48px; margin-top: 4px; padding: 8px 0; font-size: 17px; line-height: 24px; text-align: left; }
+/* Trois lignes au plus : les sections restent à l'écran. La note entière se lit en la touchant. */
+.excerpt {
+  flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3;
+  overflow: hidden; overflow-wrap: anywhere; white-space: pre-line;
+}
+.add-note { align-self: flex-start; margin-left: -12px; }
 ul { display: flex; flex-direction: column; gap: 4px; margin: 24px 0; }
 .line { display: flex; }
 .edit { display: grid; place-items: center; width: 48px; min-height: 48px; margin-right: -12px; flex: none; }
@@ -226,8 +268,9 @@ ul { display: flex; flex-direction: column; gap: 4px; margin: 24px 0; }
 }
 .heading { outline: none; }
 .effect { margin-top: 8px; }
-.name { width: 100%; height: 54px; margin-top: 16px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; font-size: 17px; font-weight: 500; }
-.name::placeholder { color: var(--day-muted); opacity: 1; }
+.field { display: block; width: 100%; height: 54px; margin-top: 16px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; font-size: 17px; font-weight: 500; }
+textarea.field { height: auto; padding-block: 12px; line-height: 24px; resize: none; }
+.field::placeholder { color: var(--day-muted); opacity: 1; }
 .choices { display: grid; gap: 8px; margin-top: 16px; }
 .state { justify-content: flex-start; gap: 12px; }
 .swatch { width: 28px; height: 28px; flex: none; border-radius: 4px; }

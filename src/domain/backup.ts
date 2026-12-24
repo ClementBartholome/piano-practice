@@ -1,4 +1,4 @@
-import { PIECE_COLORS, STATUS_LABELS, type Piece, type Section } from './piece'
+import { NOTE_MAX_LENGTH, PIECE_COLORS, STATUS_LABELS, type Piece, type Section } from './piece'
 import type { PracticeSession } from './practiceSession'
 
 export const BACKUP_VERSION = 1
@@ -77,6 +77,7 @@ function isPiece(v: unknown): v is Piece {
     isTime(v.createdAt) && isTime(v.updatedAt) &&
     (v.lastPracticedAt === null || isTime(v.lastPracticedAt)) &&
     (v.learnedAt === undefined || v.learnedAt === null || isTime(v.learnedAt)) &&
+    (v.note === undefined || (isText(v.note) && v.note.length <= NOTE_MAX_LENGTH)) &&
     Array.isArray(v.sections) && v.sections.every(isSection) && hasUniqueIds(v.sections) &&
     // Même règle que la découpe : la première section commence à 0, les autres se suivent.
     v.sections[0]?.startSec === 0 &&

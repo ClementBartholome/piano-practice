@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { backupFileName, createBackup, parseBackup } from './backup'
-import { newSection, type Piece } from './piece'
+import { newSection, NOTE_MAX_LENGTH, type Piece } from './piece'
 
 const piece: Piece = {
   id: 'p', videoId: 'DOCJWYCdtU4', title: 'Titre', source: '', channel: '', color: 'vert', durationSec: 100,
@@ -16,6 +16,10 @@ describe('sauvegarde', () => {
   it('se relit à l’identique', () => expect(parse(backup)).toEqual(backup))
   it('accepte une bibliothèque vide', () => expect(parse(createBackup([], [], 5)).pieces).toEqual([]))
 
+  it('garde la note, avec ses retours à la ligne', () =>
+    expect(parse(withPiece({ note: 'Doigté 3-1\nmesure 12' })).pieces[0]!.note).toBe('Doigté 3-1\nmesure 12'))
+  it('accepte un ancien morceau, sans note', () => expect(parse(backup).pieces[0]).not.toHaveProperty('note'))
+
   it.each(['', 'bonjour', 'null', '[]', '{"pieces":[]}'])('refuse un fichier étranger : %s', (text) =>
     expect(() => parseBackup(text)).toThrow("n'est pas une sauvegarde"),
   )
@@ -30,6 +34,8 @@ describe('sauvegarde', () => {
     ['sections en désordre', withPiece({ sections: [newSection('a', 0), newSection('b', 9), newSection('c', 4)] })],
     ['statut inconnu', withPiece({ sections: [{ ...newSection('a', 0), status: 'toString' }] })],
     ['date impossible', withPiece({ lastPracticedAt: 1e300 })],
+    ['note illisible', withPiece({ note: 12 })],
+    ['note trop longue', withPiece({ note: 'a'.repeat(NOTE_MAX_LENGTH + 1) })],
     ['doublon', { ...backup, pieces: [piece, piece] }],
     ['tours invalides', { ...backup, sessions: [{ ...session, turns: { a: 'x' } }] }],
     ['séances absentes', { ...backup, sessions: undefined }],

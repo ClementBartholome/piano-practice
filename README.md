@@ -36,6 +36,7 @@ Chaque push sur `main` lance les tests et déploie sur GitHub Pages.
 - **Commandes** : boutons et clavier émettent des `PlayerCommand`. L'entrée MIDI (lot 2) émettra les mêmes.
 - **Rangement de la bibliothèque** : déduit, jamais à la main. *Appris* : tout est maîtrisé. *À revoir* : tout est maîtrisé, mais pas joué depuis plus de 30 jours ; le plus ancien en premier. *Mis de côté* : inachevé et pas joué depuis plus de 30 jours. *En cours* : le reste.
 - **Avancement** : se note dans le bilan de séance, ou depuis la fiche en touchant la lettre d'une section. Un morceau jamais joué dans l'app n'a pas de date d'apprentissage : elle est inconnue.
+- **Note** : un texte libre par morceau, 500 caractères au plus, lu et modifié depuis la fiche. Seules trois lignes s'y affichent : la toucher montre le reste.
 - **Reprise** : à la dernière section jouée ou, si elle est maîtrisée, à la prochaine qui ne l'est pas.
 - **Remise en route** : après plus de 30 jours, un morceau su au moins en partie se rejoue d'abord en entier. Le bilan permet alors de noter chaque section jouée au moins à moitié.
 - **PWA** : l'interface marche hors ligne, pas les vidéos. Une nouvelle version s'installe quand on l'accepte, depuis la bibliothèque : jamais de rechargement en pleine séance.
