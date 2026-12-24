@@ -1,0 +1,139 @@
+<script setup lang="ts">
+import { onBeforeUnmount, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import type { Piece, SectionStatus } from '../../domain/piece'
+import type { PlayerCommand } from '../../domain/playerCommand'
+import CutBar from './CutBar.vue'
+import CutPanel from './CutPanel.vue'
+import { enterImmersive, leaveImmersive } from './immersive'
+import PlayControls from './PlayControls.vue'
+import SectionRoll from './SectionRoll.vue'
+import SessionSummary from './SessionSummary.vue'
+import SpeedPanel from './SpeedPanel.vue'
+import { useKeyboardCommands } from './useKeyboardCommands'
+import { usePractice, type PracticeOptions } from './usePractice'
+import { useWakeLock } from './useWakeLock'
+
+const props = defineProps<{ initial: Piece; options: PracticeOptions }>()
+const router = useRouter()
+const container = ref<HTMLElement | null>(null)
+
+const {
+  active, canCut, currentSec, durationSec, error, isPlaying, isReady, mode, piece, rate, rates,
+  sections, sessionSec, sessionTurns, wholeRate,
+  cut, dispatch, editAt, mergeActive, nudge, rename, saveSession, select, setLeadIn, setMode,
+  setSpeed, setStatuses,
+} = usePractice(props.initial, props.options, container)
+
+useKeyboardCommands(dispatch)
+useWakeLock()
+onBeforeUnmount(leaveImmersive)
+
+// Si l'adresse a été ouverte directement, le premier geste sert à passer en plein écran.
+let firstGesture = true
+function onCommand(command: PlayerCommand) {
+  if (firstGesture) void enterImmersive()
+  firstGesture = false
+  dispatch(command)
+}
+
+function finish() {
+  if (sessionSec.value >= 5) setMode('summary')
+  else leave()
+}
+
+function leave() {
+  void router.push({ name: 'piece', params: { id: piece.value.id } })
+}
+
+async function saveSummary(statuses: Record<string, SectionStatus>) {
+  setStatuses(statuses)
+  await saveSession()
+  leave()
+}
+</script>
+
+<template>
+  <main class="practice" :class="mode" :data-color="piece.color">
+    <h1 class="sr-only">{{ piece.title }}</h1>
+    <div class="frame"><div class="layout">
+      <section class="stage" aria-label="Vidéo">
+        <div ref="container" class="video" />
+      </section>
+
+      <div v-if="mode === 'play'" class="side play">
+        <SectionRoll
+          :sections="sections" :active-id="active?.id ?? null" :current-sec="currentSec"
+          :lead-in-sec="piece.leadInSec" :disabled="!isReady" @select="select"
+        />
+        <PlayControls
+          :is-playing="isPlaying" :is-ready="isReady" :rate="rate" :has-active="active !== null"
+          :progressive="active?.progressive ?? false"
+          @command="onCommand" @mode="setMode" @finish="finish"
+        />
+      </div>
+
+      <SpeedPanel
+        v-else-if="mode === 'speed'" class="side"
+        :rates="rates" :rate="active?.rate ?? wholeRate" :progressive="active?.progressive ?? false"
+        :section-label="active?.label ?? null" @change="setSpeed" @close="setMode('play')"
+      />
+
+      <template v-else-if="mode === 'cut'">
+        <CutPanel
+          v-if="active" class="side" :section="active" :is-last="active.index === sections.length - 1"
+          :previous-letter="sections[active.index - 1]?.letter ?? null" :lead-in-sec="piece.leadInSec"
+          @rename="rename" @nudge="nudge" @merge="mergeActive" @lead-in="setLeadIn"
+        />
+        <p v-else class="side hint">Touche une section dans la frise pour la modifier.</p>
+        <CutBar
+          class="bar" :sections="sections" :active-id="active?.id ?? null" :current-sec="currentSec"
+          :duration-sec="durationSec" :is-playing="isPlaying" :is-ready="isReady" :can-cut="canCut"
+          @command="onCommand" @edit-at="editAt" @cut="cut" @done="setMode('play')"
+        />
+      </template>
+
+      <p v-if="error" class="error" role="alert">{{ error }}</p>
+    </div></div>
+
+    <SessionSummary
+      v-if="mode === 'summary'" class="summary-panel" :piece="piece" :sections="sections"
+      :turns="sessionTurns" :seconds="sessionSec" @resume="setMode('play')" @save="saveSummary"
+    />
+  </main>
+</template>
+
+<style scoped>
+.practice {
+  position: fixed; inset: 0; background: var(--stage); color: var(--light);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.frame { height: 100%; container-type: size; }
+.layout { position: relative; height: 100%; display: grid; }
+
+/* L'iframe garde la même place dans le DOM : la déplacer la rechargerait. */
+.stage { grid-area: stage; display: grid; place-items: center; min-width: 0; min-height: 0; }
+.video { width: 100%; aspect-ratio: 16 / 9; background: #10131c; }
+.video :deep(iframe) { display: block; width: 100%; height: 100%; border: 0; }
+.side { grid-area: side; min-width: 0; min-height: 0; padding: 8px; }
+.side.play { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 8px; }
+.bar { grid-area: bar; }
+.hint { padding: 16px; font-size: 16px; line-height: 1.4; color: var(--light-muted); }
+.error {
+  position: absolute; left: 12px; bottom: 12px; max-width: min(520px, calc(100% - 24px));
+  padding: 12px 14px; border-radius: 6px; background: var(--light); color: var(--ink); line-height: 1.4;
+}
+
+/* Paysage : la vidéo prend toute la hauteur, sauf si les commandes manquent de place. */
+.layout { grid-template: 'stage side' 100% / min(100cqw - 176px, 100cqh * 16 / 9) minmax(0, 1fr); }
+.cut .layout { grid-template: 'stage side' minmax(0, 1fr) 'bar bar' 136px / min(54cqw, (100cqh - 136px) * 16 / 9) minmax(0, 1fr); }
+@media (min-width: 1100px) {
+  .practice:not(.cut) .side { max-width: 320px; }
+}
+@media (orientation: portrait) {
+  .layout { grid-template: 'stage' auto 'side' minmax(0, 1fr) / 100%; }
+  .cut .layout { grid-template: 'stage' auto 'side' minmax(0, 1fr) 'bar' 136px / 100%; }
+}
+.summary .layout { visibility: hidden; }
+.summary-panel { position: absolute; inset: 0; }
+</style>

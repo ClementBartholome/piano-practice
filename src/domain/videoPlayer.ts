@@ -8,6 +8,7 @@ export interface VideoPlayer {
   getCurrentTime(): number
   getDuration(): number
   getTitle(): string
+  getChannel(): string
   getAvailableRates(): number[]
   setRate(rate: number): void
   destroy(): void

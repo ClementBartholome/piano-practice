@@ -1,0 +1,58 @@
+# Piano Practice
+
+App web pour travailler le piano avec des vidéos YouTube de type Synthesia : découper un morceau en sections, les jouer en boucle à la bonne vitesse, suivre sa progression. Le README décrit le lancement, l'organisation du code et les choix métier : le lire d'abord.
+
+## Travailler sur ce projet
+
+- Répondre en français. Code en anglais ; commentaires, textes de l'interface et messages de commit en français.
+- Donner les commandes pour PowerShell.
+- Avant de pousser : `npm test` puis `npm run build`. Un push sur `main` met l'app en ligne.
+- Le dépôt est public : ni secret, ni donnée personnelle.
+
+## Contexte d'usage
+
+- Téléphone Android, Chrome, posé en paysage sur le pupitre d'un piano numérique (Shiver DPS-200), à environ 70 cm des yeux.
+- Les mains sont sur le clavier : gros boutons, le moins de gestes possible, vidéo la plus grande possible.
+- Les autres écrans s'utilisent en portrait.
+
+## Design validé
+
+Maquettes : https://claude.ai/artifact/P7mfmcSF9RMppcVE3XHaCf (accès privé).
+
+- Chaque morceau a une couleur (`data-color`, variable `--piece`), comme une collection de partitions. Hors du lecteur, fond clair ; dans le lecteur, noir pur autour de la vidéo.
+- L'avancement se lit par le remplissage, jamais par la couleur seule : plein = maîtrisée, hachuré = en cours, vide = à apprendre.
+- Section en boucle : couleur du morceau et barres de reprise. Élan : hachures à la fin de la section précédente.
+- Police Archivo variable, titres resserrés (`.title`). Pas de cartes ni d'ombres.
+
+## Pièges connus
+
+- **YouTube**
+  - L'iframe ne doit jamais changer de place dans le DOM, sinon elle se recharge. D'où un seul écran (`PracticeStage`) pour lire, régler la vitesse, découper et finir la séance.
+  - Ne rien superposer au lecteur : ses conditions d'utilisation l'interdisent.
+  - Avant la première lecture, `seekTo` lance la vidéo. `started` dans `usePractice` gère ce cas.
+  - Après un saut, l'ancienne position est encore annoncée un instant. `LoopController` attend, puis réessaie.
+  - YouTube bloque la lecture depuis les navigateurs hébergés dans le cloud (« confirm you're not a bot »). Tester avec un faux `iframe_api`, puis sur un vrai téléphone.
+- **IndexedDB** refuse les proxys de Vue : garder les entités dans des `shallowRef` et les remplacer sans les modifier.
+- Écran allumé et plein écran demandent HTTPS ou `localhost`.
+- Web MIDI n'existe pas dans Safari.
+
+## Où on en est
+
+Fait (lot 1) : bibliothèque, ajout, fiche, découpe, boucle avec élan, ±5 s, vitesse par section et progressive, temps de pratique, bilan de séance.
+
+À valider sur le téléphone, avec le vrai YouTube : fluidité du retour de boucle, durée de l'élan, plein écran paysage, taille des boutons.
+
+Reste du lot 1 :
+
+1. PWA installable (manifest, icônes, hors-ligne pour l'interface).
+2. Ajout d'un morceau par « Partager » depuis l'app YouTube (`share_target`).
+3. Export et import des données en JSON : elles ne vivent que sur le téléphone.
+4. Déploiement sur un VPS (Docker, nginx). GitHub Pages sert aux tests.
+
+Idées gardées en réserve : boucler sur plusieurs sections d'affilée, rappels de révision.
+
+Lot 2, le MIDI :
+
+- Lire les touches avec Web MIDI. Le piano a des prises MIDI In, Thru, Out et de l'USB. La forme de la prise USB reste à vérifier : carrée (type B), un câble suffit sans doute ; plate (type A), il faudra une interface MIDI vers USB.
+- Les touches graves émettent des `PlayerCommand` : La0 rejouer, Si bémol 0 lecture / pause, Si0 section suivante. Réglable, car un morceau peut les utiliser.
+- Compter le temps réellement joué au piano.

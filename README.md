@@ -1,8 +1,8 @@
 # Piano Practice
 
-Travailler le piano à partir de vidéos YouTube : sections, boucle avec élan, vitesse réglable.
+Travailler le piano à partir de vidéos YouTube : découper un morceau en sections, les jouer en boucle à la bonne vitesse et suivre sa progression.
 
-**État : prototype (lot 1, étape 1).** Les sections sont gardées dans le navigateur (`localStorage`).
+En ligne : https://clementbartholome.github.io/piano-practice/
 
 ## Lancer
 
@@ -12,23 +12,33 @@ Node.js 22.12 ou plus récent.
 npm install
 npm run dev        # sur le PC
 npm run dev:lan    # accessible depuis le téléphone, sur le même Wi-Fi
-```
-
-Avec `dev:lan`, ouvrir sur le téléphone l'adresse « Network » affichée dans le terminal.
-
-```powershell
 npm test
 npm run build
 ```
 
+Chaque push sur `main` lance les tests et déploie sur GitHub Pages.
+
 ## Organisation
 
-- `src/domain` : règles en TypeScript pur (boucle, sections, URL), testées avec Vitest
-- `src/infrastructure` : lecteur YouTube et stockage
-- `src/features` : écrans et composables Vue
+- `src/domain` : règles en TypeScript pur, testées avec Vitest. Ne dépend ni de Vue, ni de YouTube, ni du stockage.
+- `src/infrastructure` : lecteur YouTube et IndexedDB (Dexie), derrière les interfaces du domaine.
+- `src/features` : un dossier par écran, avec ses composables.
+- `src/ui` et `src/styles` : éléments visuels partagés.
 
-Les boutons et le clavier émettent des `PlayerCommand`. L'entrée MIDI (lot 2) émettra les mêmes.
+## Choix à connaître
+
+- **Une section n'enregistre que son début.** Elle s'arrête où commence la suivante : ni trou, ni chevauchement.
+- **Élan** : la boucle reprend quelques secondes avant la section, pour se replacer dans le tempo.
+- **Vitesse progressive** : un cran de plus tous les 3 tours, jusqu'à 1×.
+- **Temps de pratique** : la lecture, plus les pauses de moins de 2 minutes.
+- **Commandes** : boutons et clavier émettent des `PlayerCommand`. L'entrée MIDI (lot 2) émettra les mêmes.
+- **Données** : elles restent dans le navigateur de l'appareil.
 
 ## Raccourcis clavier
 
-Espace : lecture / pause · ← : reculer de 5 s · R : rejouer · N : section suivante · L : boucle
+Espace : lecture / pause · ← → : reculer, avancer de 5 s · ↑ ↓ : section précédente, suivante · R : rejouer
+
+## Suite
+
+- PWA installable, « Partager » depuis YouTube, export et import des données
+- Lot 2 : piloter le lecteur avec les touches du piano (Web MIDI)

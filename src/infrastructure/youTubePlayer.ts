@@ -10,7 +10,7 @@ interface YTPlayer {
   getDuration(): number
   getAvailablePlaybackRates(): number[]
   setPlaybackRate(rate: number): void
-  getVideoData?(): { title?: string }
+  getVideoData?(): { title?: string; author?: string }
   destroy(): void
 }
 
@@ -88,6 +88,7 @@ export async function createYouTubePlayer(
   container: HTMLElement,
   videoId: string,
   events: PlayerEvents,
+  options: { startSec?: number; controls?: boolean } = {},
 ): Promise<VideoPlayer> {
   const api = await loadApi()
 
@@ -105,7 +106,9 @@ export async function createYouTubePlayer(
       width: '100%',
       height: '100%',
       playerVars: {
-        controls: 0, // la barre YouTube masquerait le clavier de la vidéo
+        // Sinon, la barre YouTube masquerait le clavier de la vidéo.
+        controls: options.controls ? 1 : 0,
+        start: Math.floor(options.startSec ?? 0),
         fs: 0,
         playsinline: 1,
         rel: 0,
@@ -131,6 +134,7 @@ export async function createYouTubePlayer(
     getCurrentTime: () => player.getCurrentTime() ?? 0,
     getDuration: () => player.getDuration() ?? 0,
     getTitle: () => player.getVideoData?.().title ?? '',
+    getChannel: () => player.getVideoData?.().author ?? '',
     getAvailableRates: () => player.getAvailablePlaybackRates(),
     setRate: (rate) => player.setPlaybackRate(rate),
     destroy: () => player.destroy(),

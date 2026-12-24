@@ -1,208 +1,327 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, type Ref } from 'vue'
 import { LoopController } from '../../domain/loopController'
+import type { Piece, Section, SectionStatus } from '../../domain/piece'
+import { progressiveRate } from '../../domain/playbackRate'
 import type { PlayerCommand } from '../../domain/playerCommand'
+import { PracticeClock } from '../../domain/practiceClock'
+import type { PracticeSession } from '../../domain/practiceSession'
 import {
-  MIN_SECTION_SEC,
-  nextSectionAfter,
-  nudgeBound,
-  sortSections,
-  type Section,
-} from '../../domain/section'
+  canCutAt,
+  cutAt,
+  describeSections,
+  mergeWithPrevious,
+  moveStart,
+  patchSection,
+  sectionAt,
+} from '../../domain/sections'
 import type { PlaybackState, VideoPlayer } from '../../domain/videoPlayer'
 import { createId } from '../../infrastructure/createId'
-import { loadSections, saveSections } from '../../infrastructure/sectionStorage'
+import { pieces, sessions } from '../../infrastructure/storage'
 import { createYouTubePlayer } from '../../infrastructure/youTubePlayer'
 
 const TICK_MS = 50
-const REWIND_SEC = 5
+const SAVE_EVERY_MS = 5_000
+const SKIP_SEC = 5
+/** En dessous, on considère que le lecteur a juste été ouvert. */
+const MIN_SESSION_SEC = 5
+/** On boucle juste avant la toute fin, pour éviter l'écran de suggestions de YouTube. */
+const END_MARGIN_SEC = 0.4
 
-export function usePractice(videoId: string, container: Ref<HTMLElement | null>) {
+export type PracticeMode = 'play' | 'speed' | 'cut' | 'summary'
+
+export interface PracticeOptions {
+  mode: PracticeMode
+  /** `null` : jouer le morceau en entier, sans boucle. */
+  sectionId: string | null
+}
+
+export function usePractice(initial: Piece, options: PracticeOptions, container: Ref<HTMLElement | null>) {
+  // Objets toujours remplacés, jamais modifiés : IndexedDB refuse les proxys de Vue.
+  const piece = shallowRef(initial)
   const player = shallowRef<VideoPlayer | null>(null)
   let loop: LoopController | null = null
   let timer: ReturnType<typeof setInterval> | undefined
   let unmounted = false
+  /** Avant la première lecture, YouTube démarrerait tout seul au moindre saut. */
+  let started = false
 
+  const mode = ref<PracticeMode>(options.mode)
   const state = ref<PlaybackState>('idle')
   const error = ref('')
-  const notice = ref('')
-  const title = ref('')
   const currentSec = ref(0)
-  const durationSec = ref(0)
-  const rate = ref(1)
-  const rates = ref<number[]>([1])
-  const loopEnabled = ref(true)
-  const leadInSec = ref(2)
-  const pendingStart = ref<number | null>(null)
-  const sections = ref<Section[]>(loadSections(videoId))
-  const activeId = ref<string | null>(null)
+  const rates = ref<number[]>([0.5, 0.75, 1, 1.25])
+  const activeId = ref(options.sectionId)
+  /** Tours enchaînés depuis le choix de la section : c'est eux qui font monter la vitesse. */
+  const streak = ref(0)
+  const wholeRate = ref(1)
 
+  const clock = new PracticeClock()
+  const session: PracticeSession = {
+    id: createId(),
+    pieceId: initial.id,
+    startedAt: Date.now(),
+    activeSec: 0,
+    turns: {},
+  }
+  const sessionSec = ref(0)
+  const sessionTurns = shallowRef<Record<string, number>>({})
+  let lastSavedAt = 0
+
+  const durationSec = computed(() => piece.value.durationSec)
+  const sections = computed(() => describeSections(piece.value.sections, durationSec.value))
   const active = computed(() => sections.value.find((s) => s.id === activeId.value) ?? null)
   const isPlaying = computed(() => state.value === 'playing' || state.value === 'buffering')
   const isReady = computed(() => player.value !== null)
-
-  onMounted(async () => {
-    try {
-      const created = await createYouTubePlayer(container.value!, videoId, {
-        onStateChange,
-        onError: (message) => (error.value = message),
-      })
-      if (unmounted) return created.destroy()
-      loop = new LoopController(created)
-      player.value = created
-      const available = created.getAvailableRates()
-      if (available.length > 0) rates.value = [...available].sort((a, b) => a - b)
-      timer = setInterval(tick, TICK_MS)
-    } catch (e) {
-      error.value = e instanceof Error ? e.message : 'Le lecteur ne démarre pas.'
-    }
+  const canCut = computed(() => canCutAt(piece.value.sections, durationSec.value, currentSec.value))
+  const rate = computed(() => {
+    const section = active.value
+    if (!section) return wholeRate.value
+    return section.progressive
+      ? progressiveRate(section.rate, streak.value, rates.value)
+      : section.rate
   })
 
+  onMounted(async () => {
+    currentSec.value = entryOf(active.value)
+    try {
+      const created = await createYouTubePlayer(
+        container.value!,
+        initial.videoId,
+        { onStateChange, onError: (message) => (error.value = message) },
+        { startSec: currentSec.value },
+      )
+      if (unmounted) return created.destroy()
+      loop = new LoopController(created, onTurn)
+      const available = created.getAvailableRates()
+      if (available.length > 0) rates.value = available
+      player.value = created
+      sync()
+      timer = setInterval(tick, TICK_MS)
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : 'Le lecteur ne démarre pas. Recharge la page.'
+    }
+  })
+  onMounted(() => {
+    document.addEventListener('visibilitychange', saveSession)
+    window.addEventListener('pagehide', saveSession)
+  })
   onBeforeUnmount(() => {
     unmounted = true
     clearInterval(timer)
+    document.removeEventListener('visibilitychange', saveSession)
+    window.removeEventListener('pagehide', saveSession)
+    void saveSession()
     player.value?.destroy()
   })
 
+  // --- Suivi du lecteur
+
   function tick() {
-    if (!player.value || !loop) return
-    currentSec.value = player.value.getCurrentTime()
-    durationSec.value = player.value.getDuration()
-    title.value ||= player.value.getTitle()
+    const p = player.value
+    if (!p || !loop) return
+    learnDuration(p.getDuration())
+    if (started) currentSec.value = p.getCurrentTime()
     if (state.value === 'playing') loop.tick(currentSec.value)
+
+    const now = performance.now()
+    clock.tick(now, isPlaying.value)
+    sessionSec.value = clock.activeSec
+    if (now - lastSavedAt > SAVE_EVERY_MS) {
+      lastSavedAt = now
+      void saveSession()
+    }
   }
 
   function onStateChange(next: PlaybackState) {
     state.value = next
-    // Une section qui va jusqu'au bout de la vidéo se termine par « ended », pas par un tick.
-    if (next === 'ended' && active.value && loopEnabled.value) replayActive()
+    if (next === 'playing') {
+      started = true
+      error.value = ''
+    }
+    if (next === 'ended' && loop?.range) {
+      loop.completeTurn()
+      player.value?.play()
+    }
   }
 
-  function syncLoop() {
+  function onTurn() {
+    const id = activeId.value
+    if (!id) return
+    streak.value++
+    session.turns = { ...session.turns, [id]: (session.turns[id] ?? 0) + 1 }
+    sessionTurns.value = session.turns
+    if (active.value?.status === 'todo') setStatuses({ [id]: 'learning' })
+    sync()
+  }
+
+  function learnDuration(seconds: number) {
+    if (seconds > 0 && Math.abs(seconds - piece.value.durationSec) >= 0.5) {
+      update({ durationSec: seconds })
+    }
+  }
+
+  /** Reporte la section, l'élan et la vitesse choisis sur le lecteur. */
+  function sync() {
     if (!loop) return
-    loop.section = active.value
-    loop.enabled = loopEnabled.value
-    loop.leadInSec = leadInSec.value
+    const section = mode.value === 'cut' ? null : active.value
+    loop.leadInSec = piece.value.leadInSec
+    loop.range = section && {
+      startSec: section.startSec,
+      endSec: Math.min(section.endSec, durationSec.value - END_MARGIN_SEC),
+    }
+    player.value?.setRate(mode.value === 'cut' ? 1 : rate.value)
   }
 
-  function replayActive() {
-    syncLoop()
-    loop?.replay()
+  function entryOf(section: { startSec: number } | null): number {
+    return section ? Math.max(0, section.startSec - piece.value.leadInSec) : 0
+  }
+
+  // --- Enregistrement
+
+  function update(patch: Partial<Piece>) {
+    piece.value = { ...piece.value, ...patch }
+    void pieces.save(piece.value)
+    sync()
+  }
+
+  const setSections = (next: Section[]) => update({ sections: next })
+
+  async function saveSession() {
+    if (clock.activeSec < MIN_SESSION_SEC || clock.activeSec === session.activeSec) return
+    const isFirst = session.activeSec === 0
+    session.activeSec = clock.activeSec
+    if (isFirst) update({ lastPracticedAt: Date.now() })
+    await sessions.save({ ...session })
+  }
+
+  // --- Lecture
+
+  function play() {
+    // Un saut avant la première lecture suffit à lancer la vidéo au bon endroit.
+    if (!started) player.value?.seekTo(currentSec.value)
     player.value?.play()
   }
 
-  function select(id: string | null) {
-    activeId.value = id
-    syncLoop()
-    if (id) replayActive()
+  function replay() {
+    if (loop?.range) loop.replay()
+    else player.value?.seekTo(0)
+    player.value?.play()
   }
 
-  /** Saut libre : quitte la boucle si on en sort, sinon elle nous ramènerait aussitôt. */
+  function skip(deltaSec: number) {
+    if (loop?.range) return loop.skip(currentSec.value, deltaSec)
+    seek(currentSec.value + deltaSec)
+  }
+
   function seek(seconds: number) {
-    const target = Math.min(durationSec.value, Math.max(0, seconds))
-    if (loop && active.value && !loop.contains(target)) select(null)
-    player.value?.seekTo(target)
+    const target = Math.min(durationSec.value - END_MARGIN_SEC, Math.max(0, seconds))
     currentSec.value = target
+    if (started) player.value?.seekTo(target)
   }
 
-  function commit(next: Section[]) {
-    sections.value = sortSections(next)
-    saveSections(videoId, sections.value)
-    syncLoop()
+  /** Choisit une section et la lance. Choisir la section active quitte la boucle. */
+  function select(id: string) {
+    activeId.value = activeId.value === id ? null : id
+    streak.value = 0
+    sync()
+    if (!activeId.value) return
+    update({ lastSectionId: id })
+    replay()
   }
 
-  function stepRate(direction: 1 | -1) {
-    const next = rates.value[rates.value.indexOf(rate.value) + direction]
-    if (next === undefined) return
-    rate.value = next
-    player.value?.setRate(next)
-  }
-
-  function markStart() {
-    // On quitte la boucle en cours pour pouvoir marquer une fin plus loin.
-    select(null)
-    pendingStart.value = currentSec.value
-    notice.value = ''
-  }
-
-  function markEnd() {
-    if (pendingStart.value === null) return
-    if (currentSec.value - pendingStart.value < MIN_SECTION_SEC) {
-      notice.value = 'La fin doit se trouver au moins 1 s après le début.'
-      return
-    }
-    const section: Section = {
-      id: createId(),
-      name: nextName(),
-      startSec: pendingStart.value,
-      endSec: currentSec.value,
-    }
-    pendingStart.value = null
-    notice.value = ''
-    commit([...sections.value, section])
-    select(section.id)
-  }
-
-  function nextName(): string {
-    const used = new Set(sections.value.map((s) => s.name))
-    let n = 1
-    while (used.has(`Section ${n}`)) n++
-    return `Section ${n}`
+  function selectNeighbour(offset: 1 | -1) {
+    const from = active.value?.index ?? sectionAt(sections.value, currentSec.value)?.index ?? 0
+    const next = sections.value[from + offset]
+    if (next) select(next.id)
   }
 
   const handlers: Record<PlayerCommand, () => void> = {
-    togglePlay: () => (isPlaying.value ? player.value?.pause() : player.value?.play()),
-    rewind: () => seek(currentSec.value - REWIND_SEC),
-    replaySection: () => {
-      if (active.value) return replayActive()
-      seek(0)
-      player.value?.play()
-    },
-    nextSection: () => {
-      const next = nextSectionAfter(sections.value, active.value?.startSec ?? currentSec.value)
-      if (next) select(next.id)
-    },
-    toggleLoop: () => {
-      loopEnabled.value = !loopEnabled.value
-      syncLoop()
-    },
-    slower: () => stepRate(-1),
-    faster: () => stepRate(1),
-    markStart,
-    markEnd,
+    togglePlay: () => (isPlaying.value ? player.value?.pause() : play()),
+    rewind: () => skip(-SKIP_SEC),
+    forward: () => skip(SKIP_SEC),
+    replaySection: replay,
+    nextSection: () => selectNeighbour(1),
+    previousSection: () => selectNeighbour(-1),
   }
 
   function dispatch(command: PlayerCommand) {
-    if (player.value) handlers[command]()
+    if (player.value && mode.value !== 'summary') handlers[command]()
   }
 
-  function setLeadIn(seconds: number) {
-    leadInSec.value = seconds
-    syncLoop()
+  function setMode(next: PracticeMode) {
+    const previous = mode.value
+    mode.value = next
+    sync()
+    if (next === 'summary') player.value?.pause()
+    // En sortant de la découpe, on revient dans la section choisie.
+    if (previous === 'cut' && next === 'play' && active.value) {
+      if (isPlaying.value) replay()
+      else seek(entryOf(active.value))
+    }
   }
 
-  function nudge(bound: 'start' | 'end', delta: number) {
-    const current = active.value
-    if (!current) return
-    const updated = nudgeBound(current, bound, delta, durationSec.value)
-    commit(sections.value.map((s) => (s.id === current.id ? updated : s)))
+  // --- Vitesse
+
+  function setSpeed(patch: { rate?: number; progressive?: boolean }) {
+    streak.value = 0
+    if (active.value) setSections(patchSection(piece.value.sections, active.value.id, patch))
+    else if (patch.rate) wholeRate.value = patch.rate
+    sync()
+  }
+
+  // --- Découpe
+
+  /** Dans la découpe, toucher la frise choisit la section et déplace la lecture. */
+  function editAt(id: string, seconds: number) {
+    activeId.value = id
+    seek(seconds)
+  }
+
+  function cut() {
+    if (!canCut.value) return
+    const id = createId()
+    setSections(cutAt(piece.value.sections, currentSec.value, id))
+    activeId.value = id
+  }
+
+  function mergeActive() {
+    const section = active.value
+    if (!section || section.index === 0) return
+    activeId.value = sections.value[section.index - 1]!.id
+    setSections(mergeWithPrevious(piece.value.sections, section.id))
+  }
+
+  /** Déplace une limite, puis fait entendre l'endroit concerné. */
+  function nudge(bound: 'start' | 'end', deltaSec: number) {
+    const section = active.value
+    if (!section) return
+    const moved = bound === 'start' ? section : sections.value[section.index + 1]
+    if (!moved) return
+    setSections(moveStart(piece.value.sections, moved.id, deltaSec, durationSec.value))
+    const limit = piece.value.sections.find((s) => s.id === moved.id)!.startSec
+    seek(bound === 'start' ? limit : limit - 2)
   }
 
   function rename(name: string) {
-    const trimmed = name.trim()
-    if (!active.value || !trimmed) return
-    commit(sections.value.map((s) => (s.id === activeId.value ? { ...s, name: trimmed } : s)))
+    if (active.value) {
+      setSections(patchSection(piece.value.sections, active.value.id, { name: name.trim() }))
+    }
   }
 
-  function removeActive() {
-    const id = activeId.value
-    if (!id) return
-    activeId.value = null
-    commit(sections.value.filter((s) => s.id !== id))
+  function setLeadIn(seconds: number) {
+    update({ leadInSec: seconds })
+  }
+
+  function setStatuses(statuses: Record<string, SectionStatus>) {
+    setSections(
+      piece.value.sections.map((s) => ({ ...s, status: statuses[s.id] ?? s.status })),
+    )
   }
 
   return {
-    active, currentSec, durationSec, error, isPlaying, isReady, leadInSec, loopEnabled,
-    notice, pendingStart, rate, rates, sections, title,
-    dispatch, nudge, removeActive, rename, seek, select, setLeadIn,
+    active, canCut, currentSec, durationSec, error, isPlaying, isReady, mode, piece, rate, rates,
+    sections, sessionSec, sessionTurns, wholeRate,
+    cut, dispatch, editAt, mergeActive, nudge, rename, saveSession, select, setLeadIn, setMode,
+    setSpeed, setStatuses,
   }
 }

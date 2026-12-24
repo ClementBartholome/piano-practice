@@ -4,12 +4,13 @@ import type { PlayerCommand } from '../../domain/playerCommand'
 const KEYS: Record<string, PlayerCommand> = {
   ' ': 'togglePlay',
   ArrowLeft: 'rewind',
+  ArrowRight: 'forward',
+  ArrowUp: 'previousSection',
+  ArrowDown: 'nextSection',
   r: 'replaySection',
-  n: 'nextSection',
-  l: 'toggleLoop',
 }
 
-/** Raccourcis pour tester sur PC. Même principe que la future entrée MIDI. */
+/** Raccourcis sur PC. Même principe que la future entrée MIDI. */
 export function useKeyboardCommands(dispatch: (command: PlayerCommand) => void) {
   function onKeydown(event: KeyboardEvent) {
     if (event.ctrlKey || event.metaKey || event.altKey) return

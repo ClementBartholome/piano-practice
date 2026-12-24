@@ -11,12 +11,16 @@
     "dev:lan": "vite --host"
   },
   "dependencies": {
-    "vue": "^3.5.48"
+    "@fontsource-variable/archivo": "^5.3.1",
+    "dexie": "^4.4.7",
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.6"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@vitejs/plugin-vue": "^6.1.2",
     "@vue/tsconfig": "^0.9.1",
+    "fake-indexeddb": "^6.2.9",
     "typescript": "~6.0.3",
     "vite": "^8.4.5",
     "vitest": "^5.1.2",
