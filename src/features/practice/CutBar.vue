@@ -31,7 +31,7 @@ function onPick(section: SectionView, event: MouseEvent) {
     <div class="frieze">
       <button
         v-for="s in sections" :key="s.id" type="button" class="pix block" :class="{ active: s.id === activeId }"
-        :style="{ left: `${percent(s.startSec)}%`, width: `calc(${percent(s.endSec - s.startSec)}% - 3px)` }"
+        :style="{ left: `${percent(s.startSec)}%`, width: `calc(${percent(s.endSec - s.startSec)}% - 4px)` }"
         :aria-pressed="s.id === activeId" :aria-label="`${s.label}, à ${formatTime(s.startSec)}`" @click="onPick(s, $event)"
       >{{ s.letter }} {{ s.name }}</button>
       <span class="cursor" :style="{ left: `${percent(currentSec)}%` }" />
@@ -54,7 +54,7 @@ function onPick(section: SectionView, event: MouseEvent) {
 </template>
 
 <style scoped>
-.cut-bar { container-type: inline-size; display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 10px; }
+.cut-bar { container-type: inline-size; display: flex; flex-direction: column; gap: var(--s2); padding: var(--s2) var(--s3); }
 .frieze { position: relative; flex: 1; }
 .block {
   position: absolute; inset-block: 0; display: flex; align-items: flex-start; min-width: 4px; padding: 4px 0 0 8px; overflow: hidden;

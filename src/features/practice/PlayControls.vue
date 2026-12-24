@@ -55,6 +55,11 @@ const emit = defineEmits<{ command: [command: PlayerCommand]; mode: [mode: Pract
 .controls { container-type: inline-size; display: grid; grid-template-rows: 92fr 60fr minmax(44px, 54fr) minmax(44px, 52fr) minmax(52px, 54fr); gap: 8px; min-height: 0; }
 .controls > div { display: grid; min-height: 0; }
 .pair { grid-template-columns: 1fr 1fr; gap: 8px; }
+/* « Découper » et « Bilan » quittent l'écoute : un groupe à part, quand la hauteur le permet. */
+@media (min-height: 340px) {
+  .controls { grid-template-rows: 92fr 60fr minmax(44px, 54fr) minmax(44px, 52fr) minmax(56px, 62fr); }
+  .controls > :last-child { margin-top: var(--s2); }
+}
 .extend { --edge: var(--piece); white-space: nowrap; }
 .replay { flex-direction: column; gap: 2px; font-size: 16px; }
 /* En paysage, le bouton est trop étroit pour un mot lisible depuis le piano. */

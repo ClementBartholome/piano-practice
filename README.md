@@ -31,6 +31,7 @@ Inspiré des jeux de rôle 16 bits, sans aucune image reprise d'un jeu : tout es
 
 - `base.css` contient les couleurs et trois classes : `.pix` (coins en escalier), `.pix-btn` (bouton en relief), `.pix-win` (fenêtre). Elles rognent ce qui dépasse : jamais autour de la vidéo.
 - `--u` est un « pixel » du dessin. `main.ts` l'arrondit aux pixels de l'écran, pour des traits nets.
+- Espacements : `--s1` (4 px) dans un élément, `--s2` (8 px) entre les éléments d'un groupe, `--s3` (16 px) entre deux groupes. `--inset` sépare le bord d'une fenêtre de son texte.
 - Les icônes (`AppIcon.vue`) sont dessinées sur 12 × 12 : 12, 24, 36 ou 48 px seulement.
 - Polices : [Jersey 15](https://github.com/scfried/soft-type-jersey) pour les titres et les boutons, à partir de 22 px ; [Archivo](https://github.com/Omnibus-Type/Archivo) pour le texte courant. Toutes deux sous licence SIL Open Font License 1.1, installées avec `@fontsource`.
 

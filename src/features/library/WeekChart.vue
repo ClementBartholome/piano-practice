@@ -29,8 +29,7 @@ const days = computed(() => {
 </template>
 
 <style scoped>
-.week { margin-bottom: 4px; }
-ul { display: flex; gap: 6px; margin-top: 8px; }
+ul { display: flex; gap: var(--s2); margin-top: 8px; }
 li { flex: 1; }
 .slot { display: flex; align-items: flex-end; height: 56px; }
 .bar { width: 100%; min-height: 4px; background: var(--gold-text); }

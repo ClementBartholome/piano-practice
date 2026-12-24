@@ -163,8 +163,8 @@ async function remove() {
         </label>
       </fieldset>
       <div class="actions">
-        <button v-if="id" type="button" class="pix-btn btn" @click="confirmation?.showModal()">Supprimer le morceau</button>
-        <button type="submit" class="pix-btn ink btn" :disabled="isLoading">{{ id ? 'Enregistrer' : 'Ajouter et découper' }}</button>
+        <button v-if="id" type="button" class="pix-btn quiet btn" @click="confirmation?.showModal()">Supprimer le morceau</button>
+        <button type="submit" class="pix-btn piece btn" :disabled="isLoading">{{ id ? 'Enregistrer' : 'Ajouter et découper' }}</button>
       </div>
     </form>
 
@@ -184,19 +184,19 @@ async function remove() {
 nav { display: flex; padding-block: 4px; }
 .back { display: grid; place-items: center; width: 48px; height: 48px; }
 form { flex: 1; display: flex; flex-direction: column; }
-form > label, legend { padding: 0; margin: 16px 8px 6px; font: 400 22px/24px var(--font-pixel); color: var(--gold-text); }
-.preview { flex: none; margin-top: 8px; aspect-ratio: 16 / 9; overflow: hidden; background: #10131c; }
+form > label, legend { padding: 0; margin: var(--s3) var(--inset) var(--s1); font: 400 22px/24px var(--font-pixel); color: var(--gold-text); }
+.preview { flex: none; margin-top: var(--s2); aspect-ratio: 16 / 9; overflow: hidden; background: #10131c; }
 .preview > div, .preview :deep(iframe) { display: block; width: 100%; height: 100%; border: 0; }
-form > .error { margin-top: 8px; }
+form > .error { margin-top: var(--s2); }
 .known a { display: inline-block; padding: 13px 0; font-weight: 650; text-decoration: underline; }
-.info { margin: 8px 8px 0; font-size: 15px; line-height: 20px; color: var(--mist); }
-fieldset { display: flex; gap: 8px; min-width: 0; margin: 16px 0 0; padding: 0 4px; border: 0; }
-legend { margin: 0 4px 6px; }
+.info { margin: var(--s2) var(--inset) 0; font-size: 15px; line-height: 20px; color: var(--mist); }
+fieldset { display: flex; gap: var(--s2); min-width: 0; margin: var(--s3) 0 0; padding: 0; border: 0; }
+legend { margin: 0 var(--inset) var(--s1); }
 .swatch {
   flex: 1; display: grid; place-items: center; position: relative; height: 48px; background: var(--piece); color: var(--ink); cursor: pointer;
   box-shadow: inset 0 0 0 var(--u) var(--ink), inset 0 calc(var(--u) * -3) 0 var(--piece-sh);
 }
 .swatch:has(:checked) { box-shadow: inset 0 0 0 var(--u) var(--ink), inset 0 0 0 calc(var(--u) * 3) var(--paper); }
 .swatch:has(:focus-visible) { outline: 3px solid; outline-offset: -9px; }
-.actions { display: grid; gap: 6px; margin-top: auto; padding-top: 16px; }
+.actions { display: grid; gap: var(--s2); margin-top: auto; padding-top: var(--s3); }
 </style>

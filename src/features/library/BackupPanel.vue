@@ -89,10 +89,11 @@ async function restore() {
 </template>
 
 <style scoped>
-.backup { margin-top: 14px; }
+.backup { margin-top: var(--s2); }
+.backup > h2, .backup > p:not(.error) { padding-inline: var(--inset); }
 .backup > h2 { color: var(--gold-text); }
-.backup > p:not(.error) { margin-top: 4px; font-size: 15px; line-height: 21px; color: var(--mist); }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.backup > p:not(.error) { margin-top: var(--s1); font-size: 15px; line-height: 21px; color: var(--mist); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin-top: var(--s2); }
 .pair .btn { padding: 0 4px; }
-.backup > .error { margin-top: 12px; }
+.backup > .error { margin-top: var(--s2); }
 </style>

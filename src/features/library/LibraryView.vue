@@ -76,7 +76,7 @@ const shelves = computed(() => {
       Une nouvelle version est prête.<button type="button" class="pix-btn ink btn" @click="applyUpdate">Mettre à jour</button>
     </p>
     <template v-if="current">
-      <section v-if="main && !isSearching && !onlyShelf" class="pix-win piece current" :data-color="current.color">
+      <section v-if="main && !isSearching && !onlyShelf" class="pix-win piece current on-night" :data-color="current.color">
         <RouterLink :to="{ name: 'piece', params: { id: current.id } }" class="head">
           <p>{{ current.source }}</p>
           <h1 class="title" :class="titleSize(current.title)">{{ current.title }}</h1>
@@ -84,7 +84,7 @@ const shelves = computed(() => {
         </RouterLink>
         <RouterLink
           :to="{ name: 'practice', params: { id: current.id }, query: main.wholePiece ? { section: 'toutes' } : {} }"
-          class="pix-btn ink btn" @click="enterImmersive"
+          class="pix-btn piece btn" @click="enterImmersive"
         >
           <AppIcon name="play" />{{ main.label }}
         </RouterLink>
@@ -152,23 +152,24 @@ const shelves = computed(() => {
 </template>
 
 <style scoped>
-.library { display: flex; flex-direction: column; gap: 8px; padding-top: calc(8px + env(safe-area-inset-top)); }
+.library { display: flex; flex-direction: column; gap: var(--s3); padding-top: calc(8px + env(safe-area-inset-top)); }
 /* Sans l'entête, le bloc collant touche le haut : son fond uni se verrait sur le dégradé. */
 .plain { background-image: none; }
 .plain, .library:has(> .update) { padding-top: 0; }
 
 .head { display: block; font-size: 16px; line-height: 22px; }
+.head > p { color: var(--mist); }
 h1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
-.overview { height: 40px; margin-bottom: 10px; }
-.overview:not(.marked) { margin-top: 10px; }
+.overview { height: 40px; margin-bottom: var(--s2); }
+.overview:not(.marked) { margin-top: var(--s2); }
 
-.summary { padding: 0 12px; font-size: 15px; line-height: 20px; color: var(--mist); }
-.tools { display: grid; grid-template-columns: 100%; gap: 8px; margin: -8px 0; padding: 8px 4px; background: var(--night); }
+.summary { margin-bottom: calc(var(--s2) * -1); padding: 0 var(--inset); font-size: 15px; line-height: 20px; color: var(--mist); }
+.tools { display: grid; grid-template-columns: 100%; gap: var(--s2); margin: -8px 0; padding: 8px 0; background: var(--night); }
 .plain .tools { margin-top: 0; padding-top: calc(8px + env(safe-area-inset-top)); }
 @media (min-height: 500px) {
   .tools { position: sticky; top: 0; z-index: 1; }
 }
-.bar { display: flex; gap: 8px; }
+.bar { display: flex; gap: var(--s2); }
 .search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 52px; padding-left: 14px; cursor: text; }
 .search:focus-within { outline: 3px solid; outline-offset: -7px; }
 .search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; font-size: 17px; outline: none; }
@@ -177,18 +178,21 @@ h1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; 
 .clear { display: grid; place-items: center; width: 48px; height: 48px; flex: none; }
 .clear:focus-visible { outline-offset: -10px; }
 .add { width: 56px; min-height: 52px; padding: 0; }
-.cases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.cases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s2); }
 .case { height: 58px; padding-bottom: 4px; font-size: 13px; line-height: 16px; font-weight: 600; white-space: nowrap; }
 .case b { display: block; font: 400 27px/24px var(--font-pixel); }
 
-.shelf { padding-block: 8px; }
-h2 { display: flex; align-items: center; gap: 8px; padding: 0 4px 4px; color: var(--gold-text); }
+/* Les fenêtres à liste : les lignes apportent les 4 px restants. */
+.shelf { padding: calc(var(--u) * 2 + var(--s1)) calc(var(--u) * 5 + var(--s1)); }
+h2 { display: flex; align-items: center; gap: var(--s2); padding: 0 var(--s1) var(--s1); color: var(--gold-text); }
 li, .more { border-top: 2px solid var(--night-line); }
 ul:first-child li:first-child { border-top: 0; }
-.row { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 6px 4px 6px 8px; font-size: 14px; line-height: 18px; color: var(--mist); }
+.row { display: flex; align-items: center; gap: var(--s2); min-height: 64px; padding: 6px var(--s1); font-size: 14px; line-height: 18px; color: var(--mist); }
 .row:focus-visible, .more:focus-visible { outline-offset: -3px; }
+/* La tranche de la partition : la couleur du morceau, même sans bande d'avancement. */
+.row::before { content: ''; align-self: stretch; width: calc(var(--u) * 2); flex: none; background: var(--piece); }
 .text { flex: 1; min-width: 0; }
-.text strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; color: var(--piece); }
+.text strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; color: var(--paper); }
 .source { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .state { flex: none; width: 118px; }
 .state > span { display: block; }
@@ -202,7 +206,8 @@ ul:first-child li:first-child { border-top: 0; }
   color: var(--ink); font-size: 16px; line-height: 21px;
 }
 .update .btn { width: auto; min-height: 48px; flex: none; font-size: 22px; }
-.foot { display: grid; gap: 8px; padding: 12px 8px calc(28px + env(safe-area-inset-bottom)); }
+.foot { display: grid; gap: var(--s2); padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+.foot > .week { margin-bottom: var(--s2); padding-inline: var(--inset); }
 .empty { padding: 56px 8px 0; }
 .empty p { margin-top: 14px; font-size: 18px; line-height: 26px; color: var(--mist); }
 </style>

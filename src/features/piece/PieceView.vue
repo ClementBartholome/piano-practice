@@ -187,13 +187,13 @@ async function remove() {
 
     <div v-if="main?.wholePiece" class="actions">
       <p>Rejoue-le en entier, puis note ce qui tient encore.</p>
-      <RouterLink :to="practiceLink()" class="pix-btn btn" @click="enterImmersive">{{ resumeLabel(piece) }}</RouterLink>
-      <RouterLink :to="practiceLink({ section: 'toutes' })" class="pix-btn ink btn" @click="enterImmersive"><AppIcon name="play" />{{ main.label }}</RouterLink>
+      <RouterLink :to="practiceLink()" class="pix-btn quiet btn" @click="enterImmersive">{{ resumeLabel(piece) }}</RouterLink>
+      <RouterLink :to="practiceLink({ section: 'toutes' })" class="pix-btn piece btn" @click="enterImmersive"><AppIcon name="play" />{{ main.label }}</RouterLink>
     </div>
     <div v-else class="actions">
-      <RouterLink v-if="views.length > 1" :to="practiceLink({ section: 'toutes' })" class="pix-btn btn" @click="enterImmersive">Jouer le morceau en entier</RouterLink>
-      <RouterLink v-else :to="practiceLink({ mode: 'decouper' })" class="pix-btn btn" @click="enterImmersive"><AppIcon name="cut" />Découper en sections</RouterLink>
-      <RouterLink :to="practiceLink()" class="pix-btn ink btn" @click="enterImmersive"><AppIcon name="play" />{{ main?.label }}</RouterLink>
+      <RouterLink v-if="views.length > 1" :to="practiceLink({ section: 'toutes' })" class="pix-btn quiet btn" @click="enterImmersive">Jouer le morceau en entier</RouterLink>
+      <RouterLink v-else :to="practiceLink({ mode: 'decouper' })" class="pix-btn quiet btn" @click="enterImmersive"><AppIcon name="cut" />Découper en sections</RouterLink>
+      <RouterLink :to="practiceLink()" class="pix-btn piece btn" @click="enterImmersive"><AppIcon name="play" />{{ main?.label }}</RouterLink>
     </div>
 
     <div v-if="isCheering" class="cheer" aria-hidden="true">
@@ -262,43 +262,44 @@ async function remove() {
 </template>
 
 <style scoped>
-.sheet { display: flex; flex-direction: column; gap: 8px; padding-top: env(safe-area-inset-top); }
+.sheet { display: flex; flex-direction: column; gap: var(--s2); padding-top: env(safe-area-inset-top); }
 nav { display: flex; padding-top: 4px; }
 nav > * { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 48px; height: 48px; padding: 0 8px; font: 400 27px/27px var(--font-pixel); }
 .push { margin-left: auto; }
 @media (max-width: 350px) { nav > *, .marked strong { font-size: 22px; } }
-header p { font-size: 16px; line-height: 22px; overflow-wrap: anywhere; }
-h1 { margin-bottom: 6px; }
-.note { display: flex; align-items: flex-start; gap: 12px; padding-block: 10px; font-size: 16px; line-height: 22px; text-align: left; }
+header p { color: var(--mist); font-size: 16px; line-height: 22px; overflow-wrap: anywhere; }
+h1 { margin-bottom: var(--s2); }
+.note { display: flex; align-items: flex-start; gap: var(--s2); font-size: 16px; line-height: 22px; text-align: left; }
 /* Trois lignes au plus : les sections restent à l'écran. La note entière se lit en la touchant. */
 .excerpt {
   flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3;
   overflow: hidden; overflow-wrap: anywhere; white-space: pre-line;
 }
-.add-note { align-self: flex-start; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; font-size: 16px; font-weight: 600; }
+.add-note { align-self: flex-start; display: flex; align-items: center; gap: var(--s2); min-height: 48px; padding: 0 var(--inset); font-size: 16px; font-weight: 600; }
 
-ul { padding-block: 8px; }
+/* 16 px : la liste des sections est un autre groupe que l'en-tête et la note. */
+ul { margin-top: var(--s2); padding: calc(var(--u) * 2 + var(--s1)) calc(var(--u) * 5 + var(--s1)); }
 .line { display: flex; align-items: center; min-height: 60px; }
 .line + .line { border-top: 2px solid var(--night-line); }
 /* Le personnage a sa colonne, pour que les lettres restent alignées. */
-.marked .line { position: relative; padding-left: 44px; }
-.marker { left: 4px; top: calc(50% - var(--u) * 12); }
+.marked .line { position: relative; padding-left: 40px; }
+.marker { left: 2px; top: calc(50% - var(--u) * 12); }
 .mark { display: grid; place-items: center; width: 48px; height: 48px; flex: none; }
-.row { flex: 1; min-width: 0; min-height: 58px; display: flex; align-items: center; gap: 8px; padding: 4px 0 4px 10px; }
+.row { flex: 1; min-width: 0; min-height: 58px; display: flex; align-items: center; gap: var(--s2); padding: var(--s1) 0 var(--s1) var(--s2); }
 .row:focus-visible, .edit:focus-visible { outline-offset: -3px; }
 .text { flex: 1; min-width: 0; font-size: 14px; line-height: 18px; color: var(--mist); }
 .text strong { display: block; color: var(--paper); }
 .time { font: 400 22px/24px var(--font-pixel); }
 .edit { display: grid; place-items: center; width: 48px; height: 48px; flex: none; color: var(--mist); }
-.tip { padding: 0 12px; font-size: 15px; line-height: 20px; color: var(--mist); }
+.tip { padding: 0 var(--inset); font-size: 15px; line-height: 20px; color: var(--mist); }
 
-.actions { position: sticky; bottom: 0; display: grid; gap: 6px; margin-top: auto; padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); background: var(--night); }
+.actions { position: sticky; bottom: 0; display: grid; gap: var(--s2); margin-top: auto; padding: var(--s2) 0 calc(var(--s1) + env(safe-area-inset-bottom)); background: var(--night); }
 .actions p { font-size: 15px; line-height: 21px; text-align: center; color: var(--mist); }
 
 .state { justify-content: flex-start; }
-.swatch { width: 28px; height: 28px; flex: none; margin-right: 4px; }
-/* Encre sur encre : sans ce filet, « Maîtrisée » choisie n'aurait plus de dessin. */
-[aria-pressed='true'] .status-mastered { box-shadow: inset 0 0 0 var(--u) var(--piece-hi); }
+.swatch { width: 28px; height: 28px; flex: none; margin-right: var(--s1); }
+/* Encre sur encre : choisie, « Maîtrisée » prend la couleur du morceau pour rester pleine. */
+[aria-pressed='true'] .status-mastered { background: var(--piece); box-shadow: none; }
 .small { font-size: 22px; line-height: 22px; }
 textarea.field { height: auto; padding-block: 12px; line-height: 24px; resize: none; }
 

@@ -41,7 +41,7 @@ const help = computed(() => {
 </template>
 
 <style scoped>
-.speed-panel { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+.speed-panel { display: flex; flex-direction: column; gap: var(--s2); overflow-y: auto; }
 .rates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .rates .key { min-height: 56px; }
 .switch { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: 16px; font-weight: 600; }

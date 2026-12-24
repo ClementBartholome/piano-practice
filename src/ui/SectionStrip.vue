@@ -34,7 +34,7 @@ const blocks = computed(() =>
 </template>
 
 <style scoped>
-.strip { display: flex; gap: 3px; }
+.strip { display: flex; gap: var(--s1); }
 .block { flex: 1 1 0; min-width: 6px; display: grid; place-items: center; }
 /* Une section très courte garde sa lettre lisible. */
 .block:has(.letter) { min-width: 18px; }

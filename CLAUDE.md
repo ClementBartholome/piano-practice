@@ -21,7 +21,9 @@ Style RPG 16 bits, façon Super Nintendo, choisi par l'utilisateur. Classes, uni
 
 - Tout est dessiné pour l'app : ne rien reprendre d'un jeu existant (sprites, curseurs, cadres, sons).
 - Hors du lecteur : fond nuit, fenêtres dorées, titres en pixels. Dans le lecteur : noir pur autour de la vidéo, aucun décor, texte lisible à 70 cm.
-- Chaque morceau a une couleur (`data-color`, variable `--piece`), comme une collection de partitions.
+- Chaque morceau a une couleur (`data-color`, variable `--piece`), comme une collection de partitions. Elle reste un accent : tranche à gauche, avancement, bouton principal. Pas de grand aplat ni de titre coloré.
+- L'or sert à la structure (cadres, titres de rayon), jamais à un morceau. Bouton secondaire en bas d'écran : `.quiet`.
+- Les cinq couleurs sont accordées en OKLCH : en changer une, c'est vérifier les cinq ensemble.
 - L'avancement se lit par le remplissage, jamais par la couleur seule : plein = maîtrisée, damier = en cours, vide = à apprendre. Sur fond nuit, ajouter `.on-night`.
 - Section en boucle : couleur du morceau et barres de reprise. Élan : damier à la fin de la section précédente.
 - Le petit chef d'orchestre (`ResumeMarker`) a un seul sens : « Reprendre » ramène ici. Pas de décor sans rôle. Le marteau de piano a été refusé.

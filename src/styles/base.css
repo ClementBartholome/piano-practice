@@ -20,19 +20,24 @@
   --gold-hi: #e8d9a8;
   --gold-sh: #9a7f4a;
   --gold-text: #fae49c;
-  --piece: #8fb3de; --piece-hi: #c6dcf4; --piece-sh: #5f86bb;
+  --piece: #7cbbe6; --piece-hi: #c1e3fc; --piece-sh: #4e8cb5;
   /* 1 « pixel » du dessin. main.ts l'arrondit à un nombre entier de pixels physiques. */
   --u: 2px;
+  /* Espacements : 4 dans un élément, 8 entre les éléments d'un groupe, 16 entre deux groupes. */
+  --s1: 4px; --s2: 8px; --s3: 16px;
+  /* Du bord d'une fenêtre à son texte : le cadre, puis 8 px. */
+  --inset: calc(var(--u) * 5 + var(--s2));
   --font-pixel: 'Jersey 15', 'Archivo Variable', system-ui, sans-serif;
   --font-text: 'Archivo Variable', system-ui, sans-serif;
 }
 
-/* Chaque morceau a sa couleur, comme une collection de partitions : base, clair, ombre (jamais sous du texte). */
-[data-color='bleu'] { --piece: #8fb3de; --piece-hi: #c6dcf4; --piece-sh: #5f86bb; }
-[data-color='jaune'] { --piece: #ebc04b; --piece-hi: #fae49c; --piece-sh: #c4932a; }
-[data-color='vert'] { --piece: #7dbe9a; --piece-hi: #bbe3cc; --piece-sh: #4f9172; }
-[data-color='rose'] { --piece: #f0a0b4; --piece-hi: #fbd0da; --piece-sh: #c66a84; }
-[data-color='lilas'] { --piece: #b7a5e6; --piece-hi: #ddd3f8; --piece-sh: #8570bd; }
+/* Chaque morceau a sa couleur, comme une collection de partitions : base, clair, ombre (jamais sous du texte).
+   Clarté et saturation accordées en OKLCH (L 0,75 à 0,83, C 0,09 à 0,12). */
+[data-color='bleu'] { --piece: #7cbbe6; --piece-hi: #c1e3fc; --piece-sh: #4e8cb5; }
+[data-color='jaune'] { --piece: #e9c165; --piece-hi: #f1dcad; --piece-sh: #b99232; }
+[data-color='vert'] { --piece: #83c8a0; --piece-hi: #c4e9d2; --piece-sh: #559873; }
+[data-color='rose'] { --piece: #ed9baa; --piece-hi: #ffd0d7; --piece-sh: #bb6d7c; }
+[data-color='lilas'] { --piece: #ca9bd9; --piece-hi: #eed3f6; --piece-sh: #9b6ea9; }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -76,13 +81,15 @@ button:disabled { cursor: default; }
 }
 .pix-btn.ink { --face: var(--ink); --hi: #4a4e5c; --sh: #000; --edge: var(--gold-hi); color: #fff; }
 .pix-btn.piece { --face: var(--piece); --hi: var(--piece-hi); --sh: var(--piece-sh); color: var(--ink); }
+/* Action secondaire sur le fond nuit. */
+.pix-btn.quiet { --face: var(--night-3); --hi: var(--night-top); --sh: var(--night-2); --edge: var(--gold-sh); color: var(--paper); }
 .pix-btn.key { --face: var(--key); --hi: var(--key-hi); --sh: var(--key-sh); --edge: var(--key); color: var(--light); }
 .pix-btn.key.main { --face: var(--piece); --hi: var(--piece-hi); --sh: var(--piece-sh); --edge: var(--piece); color: var(--ink); }
 
 /* Fenêtre, avec une barre finale de partition à gauche et à droite : trait épais, trait fin. */
 .pix-win {
   --face: var(--night); --hi: var(--gold-hi); --sh: var(--gold-sh); --edge: #0d0b18;
-  padding: calc(var(--u) * 6) calc(var(--u) * 7);
+  padding: calc(var(--u) * 2 + var(--s2)) var(--inset);
   background: var(--face);
   box-shadow:
     inset 0 0 0 var(--u) var(--edge),
@@ -95,7 +102,14 @@ button:disabled { cursor: default; }
     inset calc(var(--u) * 5) 0 0 var(--edge),
     inset calc(var(--u) * -5) 0 0 var(--edge);
 }
-.pix-win.piece { --face: var(--piece); --hi: var(--piece-hi); --sh: var(--piece-sh); color: var(--ink); }
+/* La fenêtre d'un morceau : une tranche à sa couleur, comme le dos d'une partition.
+   Sa forme la distingue des cadres dorés, même quand le morceau est jaune. */
+.pix-win.piece {
+  box-shadow:
+    inset 0 0 0 var(--u) var(--edge),
+    inset calc(var(--u) * 5) 0 0 var(--piece),
+    inset 0 0 0 calc(var(--u) * 2) var(--piece-sh);
+}
 .pix-win.paper { --face: var(--paper); color: var(--ink); }
 
 .pix-btn:active:not(:disabled) { padding-top: calc(var(--u) * 2); box-shadow: inset 0 0 0 var(--u) var(--edge), inset 0 calc(var(--u) * 3) 0 var(--sh); }
@@ -104,17 +118,18 @@ button:disabled { cursor: default; }
 .pix:focus-visible, .pix-btn:focus-visible, .pix-win:focus-visible { outline-offset: -7px; }
 
 .btn {
-  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+  display: flex; align-items: center; justify-content: center; gap: var(--s2); width: 100%;
   min-height: 56px; padding: 0 12px; font: 400 27px/27px var(--font-pixel); text-align: center;
 }
-.ink:where(.btn) { min-height: 60px; }
+/* Le bouton principal d'un écran est un peu plus haut. */
+:where(.ink, .piece):where(.btn) { min-height: 60px; }
 
 /* Boutons du lecteur : posés sur du noir, à toucher d'une main entre deux mesures. */
 .key { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; font-size: 20px; font-weight: 600; }
 .key.num { font: 400 27px/27px var(--font-pixel); }
 
 .field {
-  display: block; width: 100%; height: 54px; padding: 0 14px; background: var(--paper); color: var(--ink); font-size: 17px; font-weight: 500;
+  display: block; width: 100%; height: 54px; padding: 0 var(--inset); background: var(--paper); color: var(--ink); font-size: 17px; font-weight: 500;
   box-shadow: inset 0 0 0 var(--u) var(--ink), inset 0 calc(var(--u) * 2) 0 var(--paper-sh);
 }
 .field::placeholder { color: var(--muted); opacity: 1; }
@@ -123,12 +138,12 @@ button:disabled { cursor: default; }
 .error { padding: 10px 12px 10px 18px; background: var(--paper); color: var(--ink); font-size: 16px; line-height: 22px; overflow-wrap: anywhere; box-shadow: inset calc(var(--u) * 3) 0 0 #8e2436; }
 
 dialog { width: min(320px, 100% - 16px); }
-dialog.pix-win { padding-block: 18px; }
+dialog.pix-win { padding-block: var(--s3); }
 dialog::backdrop { background: rgb(13 11 24 / 0.72); }
 dialog .title { font-size: 36px; line-height: 34px; outline: none; }
-dialog p { margin-top: 8px; font-size: 17px; line-height: 23px; }
-dialog .field { margin-top: 12px; background: #fff; }
-dialog .choices { display: grid; gap: 8px; margin-top: 14px; }
+dialog p { margin-top: var(--s2); font-size: 17px; line-height: 23px; }
+dialog .field { margin-top: var(--s3); background: #fff; }
+dialog .choices { display: grid; gap: var(--s2); margin-top: var(--s3); }
 dialog .btn { min-height: 52px; }
 
 /* Fond de nuit : trois bandes tramées, puis uni. */

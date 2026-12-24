@@ -51,7 +51,7 @@ const preview = computed(() => ({
         <h3 v-else class="title">Bien joué. Le temps de cette séance est compté.</h3>
       </div>
       <div class="end">
-        <button type="button" class="pix-btn btn" @click="emit('resume')">Continuer</button>
+        <button type="button" class="pix-btn quiet btn" @click="emit('resume')">Continuer</button>
         <button type="button" class="pix-btn piece btn" @click="emit('save', choices)">Enregistrer</button>
       </div>
     </section>
@@ -63,7 +63,7 @@ const preview = computed(() => ({
 
 /* Le ciel s'éclaircit vers le bas : le texte reste dans les bandes sombres du haut. */
 .recap {
-  position: relative; min-width: 0; overflow: hidden; padding: 12px 14px; color: #fff;
+  position: relative; min-width: 0; overflow: hidden; padding: var(--s3); color: #fff;
   background: linear-gradient(#241c4f 0 56px, #38286a 0 112px, #56347c 0 168px, #7d4383 0 224px, #a95a80 0 270px, #d27a74 0);
 }
 .recap .title { line-height: 50px; text-shadow: var(--u) var(--u) 0 #08070f; }
@@ -82,13 +82,13 @@ const preview = computed(() => ({
 .decor svg:nth-child(1) { left: 40px; bottom: 128px; }
 .decor svg:nth-child(2) { left: 92px; bottom: 150px; }
 .decor svg:nth-child(3) { right: 40px; bottom: 136px; }
-.overview { position: absolute; inset: auto 14px 8px; height: 34px; }
+.overview { position: absolute; inset: auto var(--s3) var(--s2); height: 34px; }
 
 .review { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; padding: 8px; }
-.sheet { flex: 1; display: flex; flex-direction: column; min-height: 0; padding-block: 8px; }
-h3 { padding: 0 4px 4px; color: var(--gold-text); }
+.sheet { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: calc(var(--u) * 2 + var(--s1)) calc(var(--u) * 5 + var(--s1)); }
+h3 { padding: 0 var(--s1) var(--s1); color: var(--gold-text); }
 ul { flex: 1; min-height: 0; overflow-y: auto; }
-li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 8px; align-items: center; min-height: 56px; padding: 4px 0; border-top: 2px solid var(--night-line); }
+li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: var(--s2); align-items: center; min-height: 56px; padding: var(--s1); border-top: 2px solid var(--night-line); }
 .who strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font: 400 22px/24px var(--font-pixel); overflow-wrap: anywhere; }
 .who span { font-size: 14px; line-height: 18px; color: var(--mist); }
 .choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
@@ -98,7 +98,7 @@ li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 8px; align
 @media (orientation: portrait) {
   .summary { grid-template: 260px minmax(0, 1fr) / 100%; }
   .decor svg:nth-child(2) { bottom: 136px; }
-  li { grid-template-columns: 100%; gap: 4px; padding: 6px 0; }
+  li { grid-template-columns: 100%; gap: var(--s1); padding: var(--s2) var(--s1); }
   .who { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .who span { flex: none; }
 }

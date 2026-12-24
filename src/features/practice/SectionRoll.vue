@@ -79,7 +79,7 @@ onBeforeUnmount(() => resize.disconnect())
 </template>
 
 <style scoped>
-.roll { display: flex; flex-direction: column; gap: 3px; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.roll { display: flex; flex-direction: column; gap: var(--s1); min-height: 0; overflow-y: auto; scrollbar-width: none; }
 .block {
   position: relative; flex: 1 0 44px; display: grid; place-items: center; overflow: hidden;
   background: var(--roll); box-shadow: inset 0 var(--u) 0 var(--key-hi), inset 0 calc(var(--u) * -1) 0 var(--key-sh);

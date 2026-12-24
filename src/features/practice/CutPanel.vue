@@ -51,8 +51,8 @@ const bounds = computed(() => [
 </template>
 
 <style scoped>
-.cut-panel { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; overflow-y: auto; }
-.name { display: flex; align-items: center; gap: 12px; }
+.cut-panel { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s2) var(--s3); overflow-y: auto; }
+.name { display: flex; align-items: center; gap: var(--s2); }
 .badge { display: grid; place-items: center; width: 48px; height: 48px; flex: none; background: var(--piece); color: var(--ink); font: 400 36px/36px var(--font-pixel); }
 input { flex: 1; min-width: 0; height: 48px; padding: 0 4px; border: 0; border-bottom: 2px solid #6d7280; background: none; font-size: 22px; font-weight: 600; }
 input::placeholder { color: #a0a5b1; font-weight: 450; opacity: 1; }
@@ -66,13 +66,12 @@ output { text-align: center; font: 400 36px/36px var(--font-pixel); }
 .lead { display: flex; align-items: center; gap: 8px; margin-left: auto; line-height: 20px; }
 select { flex: none; height: 44px; padding: 0 8px; font-size: 16px; }
 @media (max-height: 380px) {
-  .cut-panel { gap: 6px; padding-block: 6px; }
   .badge, input { height: 42px; } .bound .key { height: 44px; }
 }
 /* Très peu de hauteur : les deux limites côte à côte, pour que « Supprimer » reste visible sans défiler. */
 @media (max-height: 340px) and (min-width: 760px) {
-  .cut-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 6px 12px; }
+  .cut-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: var(--s1) var(--s3); }
   .name, .more { grid-column: 1 / -1; }
-  .bound { grid-template-columns: 44px 48px minmax(0, 1fr) 48px; gap: 6px; }
+  .bound { grid-template-columns: 44px 48px minmax(0, 1fr) 48px; gap: var(--s1); }
 }
 </style>
