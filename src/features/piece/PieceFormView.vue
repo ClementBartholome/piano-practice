@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { formatTime } from '../../domain/format'
 import { newSection, PIECE_COLORS, type Piece, type PieceColor } from '../../domain/piece'
 import type { VideoPlayer } from '../../domain/videoPlayer'
@@ -13,9 +13,11 @@ import AppIcon from '../../ui/AppIcon.vue'
 import { enterImmersive } from '../practice/immersive'
 
 const props = defineProps<{ id?: string }>()
+const route = useRoute()
 const router = useRouter()
 
 const existing = shallowRef<Piece | null>(null)
+const library = shallowRef<Piece[]>([])
 const ready = ref(false)
 const url = ref('')
 const title = ref('')
@@ -28,6 +30,7 @@ const container = ref<HTMLElement | null>(null)
 const confirmation = ref<HTMLDialogElement | null>(null)
 
 const videoId = computed(() => parseYouTubeId(url.value))
+const duplicate = computed(() => library.value.find((p) => p.videoId === videoId.value))
 const backLink = computed(() => (props.id ? { name: 'piece', params: { id: props.id } } : { name: 'library' }))
 const canSave = computed(() =>
   existing.value !== null || (videoId.value !== null && video.value.durationSec > 0),
@@ -43,9 +46,12 @@ onMounted(async () => {
     color.value = piece.color
   } else {
     // La couleur la moins utilisée, pour distinguer les morceaux d'un coup d'œil.
-    const used = (await pieces.list()).map((p) => p.color)
+    library.value = await pieces.list()
+    const used = library.value.map((p) => p.color)
     const count = (c: PieceColor) => used.filter((u) => u === c).length
     color.value = [...PIECE_COLORS].sort((a, b) => count(a) - count(b))[0]!
+    // Lien reçu par « Partager » depuis YouTube.
+    if (typeof route.query.lien === 'string') url.value = route.query.lien
   }
   ready.value = true
 })
@@ -134,6 +140,9 @@ async function remove() {
         <label for="url">Lien YouTube</label>
         <input id="url" v-model="url" type="url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…" :aria-describedby="error ? 'error' : undefined" />
         <p v-if="error" id="error" class="error" role="alert">{{ error }}</p>
+        <p v-if="duplicate" class="known" role="status">
+          Tu as déjà cette vidéo : <RouterLink :to="{ name: 'piece', params: { id: duplicate.id } }" replace>ouvrir {{ duplicate.title }}</RouterLink>
+        </p>
         <div v-show="videoId" class="preview"><div ref="container" /></div>
         <p v-if="videoId && !error" class="info" aria-live="polite">
           {{ isLoading ? 'Chargement de la vidéo…' : `${video.channel}, ${formatTime(video.durationSec)}` }}
@@ -182,6 +191,8 @@ form > input { width: 100%; height: 54px; padding: 0 14px; border: 2px solid var
 input::placeholder { color: var(--day-muted); opacity: 1; }
 .preview { margin-top: 12px; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 4px; background: #10131c; }
 .preview > div, .preview :deep(iframe) { display: block; width: 100%; height: 100%; border: 0; }
+.known { margin-top: 8px; font-size: 16px; line-height: 22px; }
+.known a { display: inline-block; padding: 11px 0; font-weight: 650; text-decoration: underline; }
 .info { margin-top: 8px; font-size: 15px; line-height: 20px; }
 .error { margin-top: 8px; padding: 10px 12px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 16px; line-height: 22px; }
 fieldset { display: flex; justify-content: space-between; gap: 10px; min-width: 0; margin: 18px 0 0; padding: 0; border: 0; }

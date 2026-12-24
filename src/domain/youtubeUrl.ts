@@ -25,3 +25,14 @@ export function parseYouTubeId(input: string): string | null {
 
   return id && VIDEO_ID.test(id) ? id : null
 }
+
+/**
+ * Lien reçu par « Partager » (paramètres `title`, `text` et `url` du manifest), ou `null` si rien n'a été partagé.
+ * YouTube place son lien au milieu d'un texte. Sans vidéo reconnue, on rend le texte reçu pour que l'utilisateur le voie.
+ */
+export function readSharedLink(search: string): string | null {
+  const params = new URLSearchParams(search)
+  const received = ['url', 'text', 'title'].map((key) => params.get(key)?.trim() ?? '').filter(Boolean)
+  const links = received.flatMap((value) => value.match(/https?:\/\/[^\s<>"]+/gi) ?? [])
+  return links.find((link) => parseYouTubeId(link) !== null) ?? received[0] ?? null
+}

@@ -36,6 +36,7 @@ Chaque push sur `main` lance les tests et déploie sur GitHub Pages.
 - **Reprise** : à la dernière section travaillée ou, si elle est maîtrisée, à la prochaine qui ne l'est pas.
 - **Remise en route** : après plus de 30 jours, un morceau su au moins en partie se rejoue d'abord en entier. Le bilan permet alors de noter chaque section jouée au moins à moitié.
 - **PWA** : l'interface marche hors ligne, pas les vidéos. Une nouvelle version s'installe quand on l'accepte, depuis la bibliothèque : jamais de rechargement en pleine séance.
+- **Partage depuis YouTube** : une fois l'app installée, Android la propose dans « Partager ». Le lien arrive avant le `#` de l'adresse ; `router.ts` l'envoie au formulaire d'ajout.
 - **Données** : elles restent dans le navigateur de l'appareil. La sauvegarde est un fichier JSON ; la restaurer remplace tout.
 
 ## Raccourcis clavier
@@ -44,5 +45,4 @@ Espace : lecture / pause · ← → : reculer, avancer de 5 s · ↑ ↓ : secti
 
 ## Suite
 
-- « Partager » un morceau depuis YouTube
 - Lot 2 : piloter le lecteur avec les touches du piano (Web MIDI)

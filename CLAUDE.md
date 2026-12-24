@@ -40,14 +40,13 @@ Maquettes : https://claude.ai/artifact/P7mfmcSF9RMppcVE3XHaCf (accès privé).
 
 ## Où on en est
 
-Fait (lot 1) : bibliothèque, ajout, fiche, découpe, boucle avec élan, ±5 s, vitesse par section et progressive, temps de pratique, bilan de séance, renommage depuis la fiche, sauvegarde et restauration en JSON, recherche et rangement de la bibliothèque, remise en route des vieux morceaux, PWA installable et hors ligne.
+Fait (lot 1) : bibliothèque, ajout, fiche, découpe, boucle avec élan, ±5 s, vitesse par section et progressive, temps de pratique, bilan de séance, renommage depuis la fiche, sauvegarde et restauration en JSON, recherche et rangement de la bibliothèque, remise en route des vieux morceaux, PWA installable et hors ligne, ajout par « Partager » depuis YouTube.
 
-À valider sur le téléphone, avec le vrai YouTube : fluidité du retour de boucle, durée de l'élan, plein écran paysage, taille des boutons.
+À valider sur le téléphone, avec le vrai YouTube : fluidité du retour de boucle, durée de l'élan, plein écran paysage, taille des boutons, installation de la PWA, « Partager » depuis l'app YouTube.
 
 Reste du lot 1 :
 
-1. Ajout d'un morceau par « Partager » depuis l'app YouTube (`share_target`).
-2. Déploiement sur un VPS (Docker, nginx). GitHub Pages sert aux tests.
+1. Déploiement sur un VPS (Docker, nginx). GitHub Pages sert aux tests.
 
 Prédécoupage automatique : mis en attente, demande une étude approfondie. Le navigateur n'a accès ni à l'image ni au son du lecteur YouTube.
 
