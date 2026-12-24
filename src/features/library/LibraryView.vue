@@ -80,7 +80,7 @@ const shelves = computed(() => {
         <RouterLink :to="{ name: 'piece', params: { id: current.id } }" class="head">
           <p>{{ current.source }}</p>
           <h1 class="title" :class="titleSize(current.title)">{{ current.title }}</h1>
-          <SectionStrip class="overview" :piece="current" letters />
+          <SectionStrip class="overview" :piece="current" letters :resumed-id="main.resumedId" />
         </RouterLink>
         <RouterLink
           :to="{ name: 'practice', params: { id: current.id }, query: main.wholePiece ? { section: 'toutes' } : {} }"
@@ -159,7 +159,8 @@ const shelves = computed(() => {
 
 .head { display: block; font-size: 16px; line-height: 22px; }
 h1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
-.overview { height: 40px; margin: 10px 0; }
+.overview { height: 40px; margin-bottom: 10px; }
+.overview:not(.marked) { margin-top: 10px; }
 
 .summary { padding: 0 12px; font-size: 15px; line-height: 20px; color: var(--mist); }
 .tools { display: grid; grid-template-columns: 100%; gap: 8px; margin: -8px 0; padding: 8px 4px; background: var(--night); }

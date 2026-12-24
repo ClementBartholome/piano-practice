@@ -9,6 +9,7 @@ import { absorberOf, describeSections, patchSection, removeSection, type Section
 import { pieces, sessions } from '../../infrastructure/storage'
 import AppIcon from '../../ui/AppIcon.vue'
 import { takeCheer } from '../../ui/cheer'
+import ResumeMarker from '../../ui/ResumeMarker.vue'
 import { titleSize } from '../../ui/titleSize'
 import { enterImmersive } from '../practice/immersive'
 
@@ -166,8 +167,9 @@ async function remove() {
     </button>
     <button v-else type="button" class="add-note" @click="openNote"><AppIcon name="plus" />Ajouter une note</button>
 
-    <ul class="pix-win">
+    <ul class="pix-win" :class="{ marked: main?.resumedId }">
       <li v-for="s in views" :key="s.id" class="line">
+        <ResumeMarker v-if="s.id === main?.resumedId" />
         <button
           type="button" class="mark" :class="`status-${s.status}`"
           :aria-label="`Noter l'avancement, ${s.label} : ${STATUS_LABELS[s.status].toLowerCase()}`" @click="openStatus(s)"
@@ -264,7 +266,7 @@ async function remove() {
 nav { display: flex; padding-top: 4px; }
 nav > * { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 48px; height: 48px; padding: 0 8px; font: 400 27px/27px var(--font-pixel); }
 .push { margin-left: auto; }
-@media (max-width: 350px) { nav > * { font-size: 22px; } }
+@media (max-width: 350px) { nav > *, .marked strong { font-size: 22px; } }
 header p { font-size: 16px; line-height: 22px; overflow-wrap: anywhere; }
 h1 { margin-bottom: 6px; }
 .note { display: flex; align-items: flex-start; gap: 12px; padding-block: 10px; font-size: 16px; line-height: 22px; text-align: left; }
@@ -278,6 +280,9 @@ h1 { margin-bottom: 6px; }
 ul { padding-block: 8px; }
 .line { display: flex; align-items: center; min-height: 60px; }
 .line + .line { border-top: 2px solid var(--night-line); }
+/* Le personnage a sa colonne, pour que les lettres restent alignées. */
+.marked .line { position: relative; padding-left: 44px; }
+.marker { left: 4px; top: calc(50% - var(--u) * 12); }
 .mark { display: grid; place-items: center; width: 48px; height: 48px; flex: none; }
 .row { flex: 1; min-width: 0; min-height: 58px; display: flex; align-items: center; gap: 8px; padding: 4px 0 4px 10px; }
 .row:focus-visible, .edit:focus-visible { outline-offset: -3px; }
