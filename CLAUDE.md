@@ -40,7 +40,7 @@ Maquettes : https://claude.ai/artifact/P7mfmcSF9RMppcVE3XHaCf (accès privé).
 
 ## Où on en est
 
-Fait (lot 1) : bibliothèque, ajout, fiche, découpe, boucle avec élan, ±5 s, vitesse par section et progressive, temps de pratique, bilan de séance, renommage depuis la fiche, sauvegarde et restauration en JSON, recherche et rangement de la bibliothèque, remise en route des vieux morceaux, PWA installable et hors ligne, ajout par « Partager » depuis YouTube, annulation dans la découpe, avancement noté depuis la fiche, rayon « À revoir ».
+Fait (lot 1) : bibliothèque, ajout, fiche, découpe, boucle avec élan, ±5 s, vitesse par section et progressive, temps de pratique, bilan de séance, renommage depuis la fiche, sauvegarde et restauration en JSON, recherche et rangement de la bibliothèque, remise en route des vieux morceaux, PWA installable et hors ligne, ajout par « Partager » depuis YouTube, annulation dans la découpe, avancement noté depuis la fiche, rayon « À revoir », suppression d'une section, note par morceau, bilan au geste retour.
 
 À valider sur le téléphone, avec le vrai YouTube : fluidité du retour de boucle, durée de l'élan, plein écran paysage, taille des boutons, installation de la PWA, « Partager » depuis l'app YouTube.
 
@@ -50,9 +50,9 @@ Reste du lot 1 :
 
 Prédécoupage automatique : mis en attente, demande une étude approfondie. Le navigateur n'a accès ni à l'image ni au son du lecteur YouTube.
 
-Idées gardées en réserve : note libre par morceau, boucler sur plusieurs sections d'affilée, rappels de révision.
+Idées gardées en réserve : boucler sur plusieurs sections d'affilée, rappels de révision.
 
-Défauts connus : le geste retour depuis le lecteur saute le bilan ; un lecteur laissé ouvert jusqu'au lendemain compte le temps sur la veille.
+Défaut connu : un lecteur laissé ouvert jusqu'au lendemain compte le temps sur la veille.
 
 Lot 2, le MIDI :
 
