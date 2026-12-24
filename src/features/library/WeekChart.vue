@@ -17,7 +17,7 @@ const days = computed(() => {
 
 <template>
   <section class="week">
-    <h2>{{ total > 0 ? `${capitalize(formatDuration(total))} cette semaine` : 'Pas encore de pratique cette semaine' }}</h2>
+    <h2 class="title">{{ total > 0 ? `${capitalize(formatDuration(total))} cette semaine` : 'Pas encore de pratique cette semaine' }}</h2>
     <ul v-if="total > 0">
       <li v-for="d in days" :key="d.name">
         <span class="sr-only">{{ d.name }} : {{ d.seconds > 0 ? formatDuration(d.seconds) : 'rien' }}</span>
@@ -29,12 +29,11 @@ const days = computed(() => {
 </template>
 
 <style scoped>
-.week { margin-bottom: 16px; }
-h2 { font-size: 17px; line-height: 22px; font-weight: 600; }
-ul { display: flex; gap: 6px; margin-top: 10px; }
+.week { margin-bottom: 4px; }
+ul { display: flex; gap: 6px; margin-top: 8px; }
 li { flex: 1; }
-.slot { display: flex; align-items: flex-end; height: 72px; }
-.bar { width: 100%; min-height: 3px; border-radius: 3px; background: var(--ink); }
-.none { background: var(--paper-sh); }
-.day { display: block; margin-top: 6px; font-size: 14px; line-height: 18px; text-align: center; color: var(--muted); }
+.slot { display: flex; align-items: flex-end; height: 56px; }
+.bar { width: 100%; min-height: 4px; background: var(--gold-text); }
+.none { background: var(--night-line); }
+.day { display: block; margin-top: 4px; font-size: 14px; line-height: 18px; text-align: center; color: var(--mist); }
 </style>

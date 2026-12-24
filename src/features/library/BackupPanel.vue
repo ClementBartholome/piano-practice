@@ -61,39 +61,38 @@ async function restore() {
 
 <template>
   <section class="backup">
-    <h2>Sauvegarde</h2>
+    <h2 class="title">Sauvegarde</h2>
     <p>
       Tes morceaux ne sont que sur cet appareil.
       {{ lastExport ? `Dernière sauvegarde ${formatAgo(lastExport, now)}.` : 'Aucune sauvegarde pour le moment.' }}
     </p>
     <div class="pair">
-      <button type="button" class="btn outline" @click="save">Sauvegarder</button>
-      <button type="button" class="btn outline" @click="picker?.click()">Restaurer</button>
+      <button type="button" class="pix-btn btn" @click="save">Sauvegarder</button>
+      <button type="button" class="pix-btn btn" @click="picker?.click()">Restaurer</button>
     </div>
     <input ref="picker" type="file" accept=".json,application/json" hidden @change="pick" />
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <p v-if="error" class="pix error" role="alert">{{ error }}</p>
 
-    <dialog ref="confirmation" aria-labelledby="restore-title">
-      <h2 id="restore-title">Remplacer toutes tes données ?</h2>
+    <dialog ref="confirmation" class="pix-win paper" aria-labelledby="restore-title">
+      <h2 id="restore-title" class="title">Remplacer toutes tes données ?</h2>
       <p v-if="pending">
         Sauvegarde faite {{ formatAgo(pending.exportedAt, now) }} : {{ plural(pending.pieces.length, 'morceau', 'morceaux') }},
         {{ plural(pending.sessions.length, 'séance') }}.
       </p>
       <p>Ce qui est sur cet appareil ({{ plural(pieceCount, 'morceau', 'morceaux') }}) sera effacé définitivement.</p>
       <div class="choices">
-        <button type="button" class="btn solid" @click="restore">Tout remplacer</button>
-        <button type="button" class="btn outline" autofocus @click="confirmation?.close()">Annuler</button>
+        <button type="button" class="pix-btn ink btn" @click="restore">Tout remplacer</button>
+        <button type="button" class="pix-btn btn" autofocus @click="confirmation?.close()">Annuler</button>
       </div>
     </dialog>
   </section>
 </template>
 
 <style scoped>
-.backup { margin-top: 32px; }
-.backup > h2 { font-size: 17px; line-height: 22px; font-weight: 600; }
-p { margin-top: 4px; font-size: 15px; line-height: 21px; color: var(--muted); }
+.backup { margin-top: 14px; }
+.backup > h2 { color: var(--gold-text); }
+.backup > p:not(.error) { margin-top: 4px; font-size: 15px; line-height: 21px; color: var(--mist); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-.error { margin-top: 12px; padding: 10px 12px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 16px; }
-dialog p { margin-top: 8px; font-size: 17px; line-height: 24px; color: var(--ink); }
-.choices { display: grid; gap: 8px; margin-top: 20px; }
+.pair .btn { padding: 0 4px; }
+.backup > .error { margin-top: 12px; }
 </style>

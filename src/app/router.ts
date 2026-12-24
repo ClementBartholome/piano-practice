@@ -13,7 +13,14 @@ if (sharedLink) {
 // Adresses avec # : GitHub Pages ne sait servir que des fichiers existants.
 export const router = createRouter({
   history: createWebHashHistory(),
-  scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
+  scrollBehavior: async (_to, _from, saved) => {
+    if (!saved) return { top: 0 }
+    // Un écran s'affiche une fois ses données lues : on attend, une demi-seconde au plus, qu'il soit assez haut.
+    for (let frame = 0; frame < 30 && document.documentElement.scrollHeight < saved.top + window.innerHeight; frame++) {
+      await new Promise(requestAnimationFrame)
+    }
+    return saved
+  },
   routes: [
     { path: '/', name: 'library', component: LibraryView },
     { path: '/ajouter', name: 'add', component: () => import('../features/piece/PieceFormView.vue') },

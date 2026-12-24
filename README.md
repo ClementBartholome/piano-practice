@@ -25,6 +25,15 @@ Chaque push sur `main` lance les tests et déploie sur GitHub Pages.
 - `src/features` : un dossier par écran, avec ses composables.
 - `src/ui` et `src/styles` : éléments visuels partagés.
 
+## Habillage
+
+Inspiré des jeux de rôle 16 bits, sans aucune image reprise d'un jeu : tout est dessiné pour l'app.
+
+- `base.css` contient les couleurs et trois classes : `.pix` (coins en escalier), `.pix-btn` (bouton en relief), `.pix-win` (fenêtre). Elles rognent ce qui dépasse : jamais autour de la vidéo.
+- `--u` est un « pixel » du dessin. `main.ts` l'arrondit aux pixels de l'écran, pour des traits nets.
+- Les icônes (`AppIcon.vue`) sont dessinées sur 12 × 12 : 12, 24, 36 ou 48 px seulement.
+- Polices : [Jersey 15](https://github.com/scfried/soft-type-jersey) pour les titres et les boutons, à partir de 22 px ; [Archivo](https://github.com/Omnibus-Type/Archivo) pour le texte courant. Toutes deux sous licence SIL Open Font License 1.1, installées avec `@fontsource`.
+
 ## Choix à connaître
 
 - **Une section n'enregistre que son début.** Elle s'arrête où commence la suivante : ni trou, ni chevauchement.
@@ -36,7 +45,9 @@ Chaque push sur `main` lance les tests et déploie sur GitHub Pages.
 - **Temps de pratique** : la lecture, plus les pauses de moins de 2 minutes.
 - **Commandes** : boutons et clavier émettent des `PlayerCommand`. L'entrée MIDI (lot 2) émettra les mêmes.
 - **Rangement de la bibliothèque** : déduit, jamais à la main. *Appris* : tout est maîtrisé. *À revoir* : tout est maîtrisé, mais pas joué depuis plus de 30 jours ; le plus ancien en premier. *Mis de côté* : inachevé et pas joué depuis plus de 30 jours. *En cours* : le reste.
+- **Bibliothèque** : en haut, le dernier morceau travaillé, prêt à reprendre. À partir de 6 morceaux s'ajoutent la recherche et quatre cases, une par rayon : en toucher une ne montre que ce rayon, la retoucher ramène à tout. Un rayon de plus de 5 morceaux n'en montre que 4, sauf « En cours ». Recherche et rayon sont dans l'adresse : on les retrouve, avec le défilement, en revenant d'une fiche.
 - **Avancement** : se note dans le bilan de séance, ou depuis la fiche en touchant la lettre d'une section. Un morceau jamais joué dans l'app n'a pas de date d'apprentissage : elle est inconnue.
+- **Morceau appris** : quand sa dernière section devient maîtrisée, des notes montent une fois sur la fiche.
 - **Note** : un texte libre par morceau, 500 caractères au plus, lu et modifié depuis la fiche. Seules trois lignes s'y affichent : la toucher montre le reste.
 - **Reprise** : à la dernière section jouée ou, si elle est maîtrisée, à la prochaine qui ne l'est pas.
 - **Geste retour dans le lecteur** : après au moins 5 secondes de pratique, il affiche le bilan ; un second retour quitte sans rien noter. Le lecteur ne reste pas dans l'historique : depuis la fiche, « retour » mène là où il menait avant la séance. Seule exception : si l'app a été ouverte directement sur le lecteur, le premier retour quitte l'app sans bilan.
