@@ -38,6 +38,7 @@ Chaque push sur `main` lance les tests et déploie sur GitHub Pages.
 - **Avancement** : se note dans le bilan de séance, ou depuis la fiche en touchant la lettre d'une section. Un morceau jamais joué dans l'app n'a pas de date d'apprentissage : elle est inconnue.
 - **Note** : un texte libre par morceau, 500 caractères au plus, lu et modifié depuis la fiche. Seules trois lignes s'y affichent : la toucher montre le reste.
 - **Reprise** : à la dernière section jouée ou, si elle est maîtrisée, à la prochaine qui ne l'est pas.
+- **Geste retour dans le lecteur** : après au moins 5 secondes de pratique, il affiche le bilan ; un second retour quitte sans rien noter. Le lecteur ne reste pas dans l'historique : depuis la fiche, « retour » mène là où il menait avant la séance. Seule exception : si l'app a été ouverte directement sur le lecteur, le premier retour quitte l'app sans bilan.
 - **Remise en route** : après plus de 30 jours, un morceau su au moins en partie se rejoue d'abord en entier. Le bilan permet alors de noter chaque section jouée au moins à moitié.
 - **PWA** : l'interface marche hors ligne, pas les vidéos. Une nouvelle version s'installe quand on l'accepte, depuis la bibliothèque : jamais de rechargement en pleine séance.
 - **Partage depuis YouTube** : une fois l'app installée, Android la propose dans « Partager ». Le lien arrive avant le `#` de l'adresse ; `router.ts` l'envoie au formulaire d'ajout.

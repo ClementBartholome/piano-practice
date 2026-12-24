@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onBeforeUnmount, ref } from 'vue'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import type { Piece, SectionStatus } from '../../domain/piece'
 import type { PlayerCommand } from '../../domain/playerCommand'
 import CutBar from './CutBar.vue'
@@ -40,14 +40,30 @@ function onSelect(id: string) {
   select(id)
 }
 
+const hasPracticed = computed(() => sessionSec.value >= 5)
+/** Sortie voulue par un bouton. Sert aussi à ignorer un second appui, qui reculerait d'une page de trop. */
+let isLeaving = false
+
 function finish() {
-  if (sessionSec.value >= 5) setMode('summary')
+  if (hasPracticed.value) setMode('summary')
   else leave()
 }
 
+/** Le lecteur ne reste pas derrière la fiche : on recule jusqu'à elle, ou elle prend sa place. */
 function leave() {
-  void router.push({ name: 'piece', params: { id: piece.value.id } })
+  if (isLeaving) return
+  isLeaving = true
+  const target = router.resolve({ name: 'piece', params: { id: piece.value.id } })
+  if (window.history.state?.back === target.fullPath) router.back()
+  else void router.replace(target)
 }
+
+// Le geste retour passe lui aussi par le bilan. Depuis le bilan, il quitte sans rien noter.
+onBeforeRouteLeave(() => {
+  if (isLeaving || mode.value === 'summary' || !hasPracticed.value) return true
+  setMode('summary')
+  return false
+})
 
 async function saveSummary(statuses: Record<string, SectionStatus>) {
   // La séance d'abord : c'est elle qui dit que le morceau a été joué, donc que la date d'apprentissage est connue.
