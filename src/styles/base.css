@@ -1,0 +1,34 @@
+:root {
+  color-scheme: dark;
+  --ground: #15171a;
+  --panel: #1f2226;
+  --line: #3a3f45;
+  --key-black: #32373d;
+  --ivory: #f1ede2;
+  --ink: #1b1c1e;
+  --muted: #a9adb1;
+  --felt: #b5382f; /* le feutre rouge sous les touches : réservé à ce qui boucle */
+  --felt-text: #f08a80;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--ground); color: var(--ivory);
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif; font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input, select { font: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--ivory); outline-offset: 2px; }
+input, select {
+  padding: 0 10px; min-height: 48px; font-size: 16px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--ground); color: var(--ivory);
+}
+.key {
+  min-width: 0; min-height: 44px; padding: 0 6px; border: 0; border-radius: 3px 3px 7px 7px;
+  background: var(--ivory); color: var(--ink); font-size: 15px; font-weight: 600;
+}
+.key:active { filter: brightness(0.85); }
+.key.black { background: var(--key-black); color: var(--ivory); }
+.key.on { background: var(--felt); color: #fff; }
+.key:disabled { opacity: 0.4; cursor: default; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
