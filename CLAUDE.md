@@ -46,7 +46,9 @@ Style RPG 16 bits, façon Super Nintendo, choisi par l'utilisateur. Classes, uni
 
 Fait (lot 1) : bibliothèque, ajout, fiche, découpe, boucle avec élan, ±5 s, vitesse par section et progressive, temps de pratique, bilan de séance, renommage depuis la fiche, sauvegarde et restauration en JSON, recherche et rangement de la bibliothèque, remise en route des vieux morceaux, PWA installable et hors ligne, ajout par « Partager » depuis YouTube, annulation dans la découpe, avancement noté depuis la fiche, rayon « À revoir », suppression d'une section, note par morceau, bilan au geste retour, boucle sur plusieurs sections d'affilée, style RPG 16 bits, bibliothèque à rayons filtrables.
 
-À valider sur le téléphone, avec le vrai YouTube : fluidité du retour de boucle, durée de l'élan, boutons « + C » et vitesse à 70 cm, plein écran paysage, taille des boutons, installation de la PWA, « Partager » depuis l'app YouTube.
+Validé sur le téléphone, avec le vrai YouTube : retour de boucle et élan.
+
+À valider sur le téléphone : boutons « + C » et vitesse à 70 cm, plein écran paysage, taille des boutons, installation de la PWA, « Partager » depuis l'app YouTube.
 
 Reste du lot 1 :
 
