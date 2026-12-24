@@ -82,32 +82,31 @@ onBeforeUnmount(() => resize.disconnect())
 .roll { display: flex; flex-direction: column; gap: 3px; min-height: 0; overflow-y: auto; scrollbar-width: none; }
 .block {
   position: relative; flex: 1 0 44px; display: grid; place-items: center; overflow: hidden;
-  border-radius: 4px; background: var(--roll); color: var(--light); font-size: 19px; font-weight: 600;
+  background: var(--roll); box-shadow: inset 0 var(--u) 0 var(--key-hi), inset 0 calc(var(--u) * -1) 0 var(--key-sh);
+  color: var(--light); font: 400 27px/27px var(--font-pixel);
 }
 .block:focus-visible { outline-offset: -3px; }
 /* Les sections enchaînées se touchent : une seule boucle, donc un seul bloc. */
-.active { border-radius: 0; background: var(--piece); color: var(--ink); font-size: 24px; font-weight: 750; }
-.active:not(.first) { margin-top: -3px; }
+.active { background: var(--piece); box-shadow: none; color: var(--ink); font-size: 36px; line-height: 36px; }
+.active:not(.first) { box-shadow: 0 -4px 0 var(--piece); }
 /* Assez haut pour que les barres de reprise encadrent la lettre sans la toucher. */
 .first, .last { flex-basis: 60px; }
-.first { border-top-left-radius: 4px; border-top-right-radius: 4px; }
-.last { border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; }
 
 /* Barres de reprise, comme sur une partition : trait épais, trait fin, deux points. */
 .first::before, .last::after {
-  content: ''; position: absolute; left: 0; right: 0; height: 12px;
+  content: ''; position: absolute; left: 0; right: 0; height: 14px;
   background:
     linear-gradient(var(--ink) 0 0) 0 0 / 100% 4px,
-    linear-gradient(var(--ink) 0 0) 0 6px / 100% 1.5px,
-    radial-gradient(circle, var(--ink) 1.7px, transparent 2px) calc(50% - 7px) 8px / 4px 4px,
-    radial-gradient(circle, var(--ink) 1.7px, transparent 2px) calc(50% + 7px) 8px / 4px 4px;
+    linear-gradient(var(--ink) 0 0) 0 6px / 100% 2px,
+    linear-gradient(var(--ink) 0 0) calc(50% - 6px) 10px / 4px 4px,
+    linear-gradient(var(--ink) 0 0) calc(50% + 6px) 10px / 4px 4px;
   background-repeat: no-repeat;
 }
 .first::before { top: 0; }
 .last::after { bottom: 0; transform: scaleY(-1); }
 .lead {
   position: absolute; left: 0; right: 0; bottom: 0; min-height: 8px;
-  background: repeating-linear-gradient(135deg, var(--piece) 0 3px, transparent 3px 7px);
+  background: repeating-conic-gradient(var(--piece) 0 25%, transparent 0 50%) 0 0 / calc(var(--u) * 3) calc(var(--u) * 3);
 }
 .cursor { position: absolute; left: 0; right: 0; height: 3px; margin-top: -1px; background: #fff; box-shadow: 0 0 0 1px rgb(20 22 27 / 0.5); z-index: 1; }
 /* Le contour clair le détache des barres de reprise et de la lettre. */

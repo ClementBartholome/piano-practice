@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { newSection, type Piece, type SectionStatus } from './piece'
-import { mainAction, matchesSearch, needsRefresh, resumeLabel, resumeSection, shelfOf, shelve, withStatuses } from './repertoire'
+import {
+  becomesLearned, countByShelf, mainAction, matchesSearch, needsRefresh, previewShelf, resumeLabel, resumeSection, shelfOf, shelve,
+  withStatuses,
+} from './repertoire'
 import { SectionCoverage } from './sectionCoverage'
 import { describeSections } from './sections'
 
@@ -33,6 +36,24 @@ it('ordonne les rayons, « À revoir » du plus ancien au plus récent', () => {
   expect(shelve([list[0]!], now).map((s) => s.shelf)).toEqual(['learned'])
 })
 
+it('compte les morceaux par rayon', () => {
+  const list = [piece('mm', 2), piece('mt', 3), piece('mm', 40), piece('mm', 90)]
+  expect(countByShelf(list, now)).toEqual({ current: 1, review: 2, learned: 1, paused: 0 })
+})
+
+it('ne montre que 4 morceaux d’un rayon qui en a plus de 5, sauf « En cours »', () => {
+  const list = Array.from({ length: 6 }, (_, i) => ({ ...piece('mm', 40), id: `p${i}` }))
+  expect(previewShelf('review', list)).toEqual(list.slice(0, 4))
+  expect(previewShelf('review', list.slice(1))).toHaveLength(5)
+  expect(previewShelf('current', list)).toHaveLength(6)
+})
+
+it.each([
+  ['ml', 'mm', true], ['tt', 'mm', true], ['mm', 'mm', false], ['mm', 'ml', false], ['lt', 'ml', false],
+])('de %s à %s, devient appris : %s', (before, after, expected) =>
+  expect(becomesLearned(piece(before, 1), piece(after, 1))).toBe(expected),
+)
+
 it.each([
   ['mm', 31, true], ['mlt', 90, true], ['mm', 30, false], ['ltt', 90, false], ['m', 90, false], ['mm', null, false],
 ] as const)('remise en route de %s après %s jours : %s', (statuses, days, expected) =>
@@ -51,9 +72,13 @@ it('nomme la reprise', () => {
   expect(resumeLabel(piece('ml', 1, 'a'))).toBe('Reprendre à la section B')
 })
 
+it.each([['tt', null, null], ['l', 1, null], ['ml', 1, 'b']])('%s, joué il y a %s jours, désigne la section %s', (statuses, days, id) => {
+  expect(mainAction(piece(statuses, days, days ? 'a' : null), now).resumedId).toBe(id)
+})
+
 it('lance le morceau entier quand il faut le remettre en route', () => {
-  expect(mainAction(piece('mlt', 90, 'b'), now)).toEqual({ label: 'Remise en route', wholePiece: true })
-  expect(mainAction(piece('mlt', 1, 'b'), now)).toEqual({ label: 'Reprendre à la section B', wholePiece: false })
+  expect(mainAction(piece('mlt', 90, 'b'), now)).toEqual({ label: 'Remise en route', wholePiece: true, resumedId: null })
+  expect(mainAction(piece('mlt', 1, 'b'), now)).toEqual({ label: 'Reprendre à la section B', wholePiece: false, resumedId: 'b' })
 })
 
 describe('date d’apprentissage', () => {

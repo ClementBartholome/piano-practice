@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { newSection, type Section } from './piece'
 import { isLearned } from './repertoire'
-import { absorberOf, canCutAt, cutAt, describeSections, moveStart, removeSection, sectionAt, sectionLetter } from './sections'
+import { absorberOf, canCutAt, countByStatus, cutAt, describeSections, moveStart, removeSection, sectionAt, sectionLetter } from './sections'
 
 const a = { ...newSection('a', 0), name: 'Intro', status: 'mastered' as const, rate: 0.5 }
 const b = newSection('b', 10)
@@ -21,6 +21,10 @@ it('déduit la fin de chaque section', () => {
 
 it('ne parle pas de section tant que rien n’est découpé', () => {
   expect(describeSections([b], 30)[0]!.label).toBe('Morceau entier')
+})
+
+it('résume l’avancement, sans les états absents', () => {
+  expect(countByStatus(all)).toEqual([{ status: 'mastered', count: 1 }, { status: 'todo', count: 2 }])
 })
 
 it('retrouve la section jouée', () => {

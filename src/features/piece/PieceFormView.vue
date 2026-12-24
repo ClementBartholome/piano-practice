@@ -132,17 +132,17 @@ async function remove() {
 </script>
 
 <template>
-  <main v-show="ready" class="form" :data-color="color">
+  <main v-show="ready" class="form night" :data-color="color">
     <nav>
-      <RouterLink :to="backLink" replace class="btn bare" aria-label="Retour"><AppIcon name="back" :size="26" /></RouterLink>
+      <RouterLink :to="backLink" replace class="back" aria-label="Retour"><AppIcon name="back" /></RouterLink>
     </nav>
-    <h1 class="title">{{ id ? 'Modifier le morceau' : 'Ajouter un morceau' }}</h1>
+    <div class="pix-win piece"><h1 class="title l">{{ id ? 'Modifier le morceau' : 'Ajouter un morceau' }}</h1></div>
     <form novalidate @submit.prevent="save">
       <template v-if="!id">
         <label for="url">Lien YouTube</label>
-        <input id="url" v-model="url" type="url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…" :aria-describedby="error ? 'error' : undefined" />
-        <p v-if="error" id="error" class="error" role="alert">{{ error }}</p>
-        <p v-if="duplicate" class="known" role="status">
+        <input id="url" class="pix field" v-model="url" type="url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…" :aria-describedby="error ? 'error' : undefined" />
+        <p v-if="error" id="error" class="pix error" role="alert">{{ error }}</p>
+        <p v-if="duplicate" class="pix error known" role="status">
           Tu as déjà cette vidéo : <RouterLink :to="{ name: 'piece', params: { id: duplicate.id } }" replace>ouvrir {{ duplicate.title }}</RouterLink>
         </p>
         <div v-show="videoId" class="preview"><div ref="container" /></div>
@@ -151,56 +151,52 @@ async function remove() {
         </p>
       </template>
       <label for="title">Titre</label>
-      <input id="title" v-model="title" autocomplete="off" maxlength="80" />
+      <input id="title" class="pix field" v-model="title" autocomplete="off" maxlength="80" />
       <label for="source">Œuvre ou compositeur</label>
-      <input id="source" v-model="source" autocomplete="off" maxlength="80" />
+      <input id="source" class="pix field" v-model="source" autocomplete="off" maxlength="80" />
       <fieldset>
         <legend>Couleur</legend>
-        <label v-for="c in PIECE_COLORS" :key="c" class="swatch" :data-color="c">
+        <label v-for="c in PIECE_COLORS" :key="c" class="pix swatch" :data-color="c">
           <input v-model="color" type="radio" name="color" :value="c" class="sr-only" />
           <span class="sr-only">{{ c }}</span>
           <AppIcon v-if="c === color" name="check" />
         </label>
       </fieldset>
       <div class="actions">
-        <button v-if="id" type="button" class="btn outline" @click="confirmation?.showModal()">Supprimer le morceau</button>
-        <button type="submit" class="btn solid" :disabled="isLoading">{{ id ? 'Enregistrer' : 'Ajouter et découper' }}</button>
+        <button v-if="id" type="button" class="pix-btn btn" @click="confirmation?.showModal()">Supprimer le morceau</button>
+        <button type="submit" class="pix-btn ink btn" :disabled="isLoading">{{ id ? 'Enregistrer' : 'Ajouter et découper' }}</button>
       </div>
     </form>
 
-    <dialog ref="confirmation" aria-labelledby="confirm-title">
-      <h2 id="confirm-title">Supprimer « {{ existing?.title }} » ?</h2>
+    <dialog ref="confirmation" class="pix-win paper" aria-labelledby="confirm-title">
+      <h2 id="confirm-title" class="title">Supprimer « {{ existing?.title }} » ?</h2>
       <p>Ses sections et son temps de pratique seront effacés définitivement.</p>
-      <div class="actions">
-        <button type="button" class="btn solid" @click="remove">Supprimer</button>
-        <button type="button" class="btn outline" autofocus @click="confirmation?.close()">Garder</button>
+      <div class="choices">
+        <button type="button" class="pix-btn ink btn" @click="remove">Supprimer</button>
+        <button type="button" class="pix-btn btn" autofocus @click="confirmation?.close()">Garder</button>
       </div>
     </dialog>
   </main>
 </template>
 
 <style scoped>
-.form {
-  display: flex; flex-direction: column; max-width: 520px; min-height: 100dvh; margin: 0 auto;
-  padding: calc(12px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)); background: var(--piece);
-}
-nav { display: flex; margin-left: -12px; }
-h1 { margin-top: 8px; font-size: clamp(38px, 12.8vw, 56px); line-height: 1; }
+.form { display: flex; flex-direction: column; padding-block: env(safe-area-inset-top) calc(8px + env(safe-area-inset-bottom)); }
+nav { display: flex; padding-block: 4px; }
+.back { display: grid; place-items: center; width: 48px; height: 48px; }
 form { flex: 1; display: flex; flex-direction: column; }
-form > label { margin-top: 18px; }
-form > label, legend { margin-bottom: 6px; padding: 0; font-size: 16px; line-height: 21px; font-weight: 600; }
-form > input { width: 100%; height: 54px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); font-size: 17px; font-weight: 500; }
-input::placeholder { color: var(--day-muted); opacity: 1; }
-.preview { margin-top: 12px; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 4px; background: #10131c; }
+form > label, legend { padding: 0; margin: 16px 8px 6px; font: 400 22px/24px var(--font-pixel); color: var(--gold-text); }
+.preview { flex: none; margin-top: 8px; aspect-ratio: 16 / 9; overflow: hidden; background: #10131c; }
 .preview > div, .preview :deep(iframe) { display: block; width: 100%; height: 100%; border: 0; }
-.known { margin-top: 8px; font-size: 16px; line-height: 22px; }
-.known a { display: inline-block; padding: 11px 0; font-weight: 650; text-decoration: underline; }
-.info { margin-top: 8px; font-size: 15px; line-height: 20px; }
-.error { margin-top: 8px; padding: 10px 12px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 16px; line-height: 22px; }
-fieldset { display: flex; justify-content: space-between; gap: 10px; min-width: 0; margin: 18px 0 0; padding: 0; border: 0; }
-.swatch { flex: 1; display: grid; place-items: center; position: relative; height: 48px; border: 2px solid var(--ink); border-radius: 4px; background: var(--piece); cursor: pointer; }
-.swatch:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
-.actions { display: grid; gap: 8px; margin-top: auto; padding-top: 24px; }
-.btn:disabled { opacity: 0.55; }
-dialog p { margin-top: 8px; font-size: 17px; line-height: 24px; }
+form > .error { margin-top: 8px; }
+.known a { display: inline-block; padding: 13px 0; font-weight: 650; text-decoration: underline; }
+.info { margin: 8px 8px 0; font-size: 15px; line-height: 20px; color: var(--mist); }
+fieldset { display: flex; gap: 8px; min-width: 0; margin: 16px 0 0; padding: 0 4px; border: 0; }
+legend { margin: 0 4px 6px; }
+.swatch {
+  flex: 1; display: grid; place-items: center; position: relative; height: 48px; background: var(--piece); color: var(--ink); cursor: pointer;
+  box-shadow: inset 0 0 0 var(--u) var(--ink), inset 0 calc(var(--u) * -3) 0 var(--piece-sh);
+}
+.swatch:has(:checked) { box-shadow: inset 0 0 0 var(--u) var(--ink), inset 0 0 0 calc(var(--u) * 3) var(--paper); }
+.swatch:has(:focus-visible) { outline: 3px solid; outline-offset: -9px; }
+.actions { display: grid; gap: 6px; margin-top: auto; padding-top: 16px; }
 </style>

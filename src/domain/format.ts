@@ -25,9 +25,9 @@ export function formatAgo(timestamp: number, now: number): string {
   return `il y a ${plural(Math.floor(days / 365), 'an')}`
 }
 
-/** « mars 2026 » */
-export function formatMonth(timestamp: number): string {
-  return new Date(timestamp).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+/** « septembre 2026 », ou « sept. 2026 » en abrégé. */
+export function formatMonth(timestamp: number, month: 'long' | 'short' = 'long'): string {
+  return new Date(timestamp).toLocaleDateString('fr-FR', { month, year: 'numeric' })
 }
 
 export function daysBetween(from: number, to: number): number {

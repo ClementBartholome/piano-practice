@@ -1,31 +1,47 @@
 :root {
   --ink: #14161b;
-  --day: #eceef1;
-  --day-line: #bfc4cd;
-  --day-muted: #4b505c;
+  --muted: #4b505c;
   --stage: #000;
   --key: #24262d;
+  --key-hi: #474b58;
+  --key-sh: #0e0f13;
   --roll: #2b2e36;
   --light: #f4f5f7;
   --light-muted: #c3c7d0;
-  --piece: #8fb3de;
+  --night: #1d1a33;
+  --night-2: #262244;
+  --night-3: #312b55;
+  --night-4: #3d3567;
+  --night-top: #4a3f7a;
+  --night-line: #433d68;
+  --mist: #ded7f2;
+  --paper: #f6f0dd;
+  --paper-sh: #d9cfae;
+  --gold-hi: #e8d9a8;
+  --gold-sh: #9a7f4a;
+  --gold-text: #fae49c;
+  --piece: #8fb3de; --piece-hi: #c6dcf4; --piece-sh: #5f86bb;
+  /* 1 « pixel » du dessin. main.ts l'arrondit à un nombre entier de pixels physiques. */
+  --u: 2px;
+  --font-pixel: 'Jersey 15', 'Archivo Variable', system-ui, sans-serif;
+  --font-text: 'Archivo Variable', system-ui, sans-serif;
 }
 
-/* Chaque morceau a sa couleur, comme une collection de partitions. */
-[data-color='bleu'] { --piece: #8fb3de; }
-[data-color='jaune'] { --piece: #ebc04b; }
-[data-color='vert'] { --piece: #7dbe9a; }
-[data-color='rose'] { --piece: #f0a0b4; }
-[data-color='lilas'] { --piece: #b7a5e6; }
+/* Chaque morceau a sa couleur, comme une collection de partitions : base, clair, ombre (jamais sous du texte). */
+[data-color='bleu'] { --piece: #8fb3de; --piece-hi: #c6dcf4; --piece-sh: #5f86bb; }
+[data-color='jaune'] { --piece: #ebc04b; --piece-hi: #fae49c; --piece-sh: #c4932a; }
+[data-color='vert'] { --piece: #7dbe9a; --piece-hi: #bbe3cc; --piece-sh: #4f9172; }
+[data-color='rose'] { --piece: #f0a0b4; --piece-hi: #fbd0da; --piece-sh: #c66a84; }
+[data-color='lilas'] { --piece: #b7a5e6; --piece-hi: #ddd3f8; --piece-sh: #8570bd; }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0; background: var(--day); color: var(--ink);
-  font-family: 'Archivo Variable', system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  margin: 0; background: var(--night); color: var(--paper);
+  font-family: var(--font-text); font-variant-numeric: tabular-nums; font-synthesis: none;
   -webkit-tap-highlight-color: transparent;
 }
-h1, h2, p, ul { margin: 0; padding: 0; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -33,38 +49,114 @@ button { padding: 0; border: 0; background: none; cursor: pointer; touch-action:
 button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
 
-.title { font-weight: 700; font-stretch: 78%; letter-spacing: -0.015em; text-wrap: balance; overflow-wrap: anywhere; }
+/* Jersey 15 est dessinée sur une grille : 22, 27, 36 ou 54 px, jamais moins de 22. */
+.title { font: 400 27px/28px var(--font-pixel); overflow-wrap: anywhere; text-wrap: balance; }
+.title.l { font-size: 54px; line-height: 56px; }
+.title.m { font-size: 36px; line-height: 40px; }
+
+/* Coins en escalier. Rogne ce qui dépasse : ni ombre ni contour extérieur, et jamais autour de l'iframe. */
+.pix, .pix-btn, .pix-win {
+  border: 0; border-radius: 0;
+  clip-path: polygon(
+    0 calc(var(--u) * 2), var(--u) calc(var(--u) * 2), var(--u) var(--u), calc(var(--u) * 2) var(--u), calc(var(--u) * 2) 0,
+    calc(100% - var(--u) * 2) 0, calc(100% - var(--u) * 2) var(--u), calc(100% - var(--u)) var(--u), calc(100% - var(--u)) calc(var(--u) * 2), 100% calc(var(--u) * 2),
+    100% calc(100% - var(--u) * 2), calc(100% - var(--u)) calc(100% - var(--u) * 2), calc(100% - var(--u)) calc(100% - var(--u)), calc(100% - var(--u) * 2) calc(100% - var(--u)), calc(100% - var(--u) * 2) 100%,
+    calc(var(--u) * 2) 100%, calc(var(--u) * 2) calc(100% - var(--u)), var(--u) calc(100% - var(--u)), var(--u) calc(100% - var(--u) * 2), 0 calc(100% - var(--u) * 2));
+}
+
+/* Bouton en relief : face, filet clair en haut, ombre en bas, cadre. */
+.pix-btn {
+  --face: var(--paper); --hi: #fffdf3; --sh: var(--paper-sh); --edge: var(--ink);
+  color: var(--ink);
+  background: var(--face);
+  box-shadow:
+    inset 0 0 0 var(--u) var(--edge),
+    inset 0 calc(var(--u) * 2) 0 var(--hi),
+    inset 0 calc(var(--u) * -3) 0 var(--sh);
+}
+.pix-btn.ink { --face: var(--ink); --hi: #4a4e5c; --sh: #000; --edge: var(--gold-hi); color: #fff; }
+.pix-btn.piece { --face: var(--piece); --hi: var(--piece-hi); --sh: var(--piece-sh); color: var(--ink); }
+.pix-btn.key { --face: var(--key); --hi: var(--key-hi); --sh: var(--key-sh); --edge: var(--key); color: var(--light); }
+.pix-btn.key.main { --face: var(--piece); --hi: var(--piece-hi); --sh: var(--piece-sh); --edge: var(--piece); color: var(--ink); }
+
+/* Fenêtre, avec une barre finale de partition à gauche et à droite : trait épais, trait fin. */
+.pix-win {
+  --face: var(--night); --hi: var(--gold-hi); --sh: var(--gold-sh); --edge: #0d0b18;
+  padding: calc(var(--u) * 6) calc(var(--u) * 7);
+  background: var(--face);
+  box-shadow:
+    inset 0 0 0 var(--u) var(--edge),
+    inset calc(var(--u) * 3) 0 0 var(--hi),
+    inset calc(var(--u) * -3) 0 0 var(--hi),
+    inset 0 calc(var(--u) * 2) 0 var(--hi),
+    inset 0 calc(var(--u) * -2) 0 var(--sh),
+    inset calc(var(--u) * 4) 0 0 var(--face),
+    inset calc(var(--u) * -4) 0 0 var(--face),
+    inset calc(var(--u) * 5) 0 0 var(--edge),
+    inset calc(var(--u) * -5) 0 0 var(--edge);
+}
+.pix-win.piece { --face: var(--piece); --hi: var(--piece-hi); --sh: var(--piece-sh); color: var(--ink); }
+.pix-win.paper { --face: var(--paper); color: var(--ink); }
+
+.pix-btn:active:not(:disabled) { padding-top: calc(var(--u) * 2); box-shadow: inset 0 0 0 var(--u) var(--edge), inset 0 calc(var(--u) * 3) 0 var(--sh); }
+.pix-btn:disabled { opacity: 0.45; }
+.pix-btn[aria-pressed='true'] { --face: var(--ink); --hi: var(--piece-sh); --sh: var(--piece-sh); --edge: var(--piece-hi); color: #fff; }
+.pix:focus-visible, .pix-btn:focus-visible, .pix-win:focus-visible { outline-offset: -7px; }
 
 .btn {
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 56px; padding: 0 16px; border-radius: 10px;
-  background: #fff; font-size: 17px; font-weight: 600; text-align: center;
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+  min-height: 56px; padding: 0 12px; font: 400 27px/27px var(--font-pixel); text-align: center;
 }
-.btn.solid { min-height: 60px; background: var(--ink); color: #fff; font-size: 18px; }
-.btn.outline { min-height: 52px; background: none; box-shadow: inset 0 0 0 2px var(--ink); }
-.btn.bare { min-height: 48px; padding: 0 12px; background: none; font-size: 16px; }
-.btn:active, .key:active { opacity: 0.8; }
+.ink:where(.btn) { min-height: 60px; }
 
-/* Boutons de la scène : posés sur du noir, à toucher d'une main entre deux mesures. */
-.key {
-  display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0;
-  border-radius: 10px; background: var(--key); color: var(--light); font-size: 20px; font-weight: 600;
+/* Boutons du lecteur : posés sur du noir, à toucher d'une main entre deux mesures. */
+.key { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; font-size: 20px; font-weight: 600; }
+.key.num { font: 400 27px/27px var(--font-pixel); }
+
+.field {
+  display: block; width: 100%; height: 54px; padding: 0 14px; background: var(--paper); color: var(--ink); font-size: 17px; font-weight: 500;
+  box-shadow: inset 0 0 0 var(--u) var(--ink), inset 0 calc(var(--u) * 2) 0 var(--paper-sh);
 }
-.key.main { background: var(--piece); color: var(--ink); }
-.key:disabled { opacity: 0.45; }
+.field::placeholder { color: var(--muted); opacity: 1; }
 
-dialog { width: min(420px, calc(100% - 40px)); padding: 24px 20px 20px; border: 0; border-radius: 10px; background: var(--day); color: var(--ink); }
-dialog::backdrop { background: rgb(20 22 27 / 0.6); }
-dialog h2 { font-size: 22px; line-height: 28px; overflow-wrap: anywhere; }
+/* Un problème à lire : filet rouge à gauche. */
+.error { padding: 10px 12px 10px 18px; background: var(--paper); color: var(--ink); font-size: 16px; line-height: 22px; overflow-wrap: anywhere; box-shadow: inset calc(var(--u) * 3) 0 0 #8e2436; }
 
-/* Avancement : plein = maîtrisée, hachuré = en cours, vide = à apprendre. */
-.status-mastered { background: var(--ink); color: var(--piece); }
+dialog { width: min(320px, 100% - 16px); }
+dialog.pix-win { padding-block: 18px; }
+dialog::backdrop { background: rgb(13 11 24 / 0.72); }
+dialog .title { font-size: 36px; line-height: 34px; outline: none; }
+dialog p { margin-top: 8px; font-size: 17px; line-height: 23px; }
+dialog .field { margin-top: 12px; background: #fff; }
+dialog .choices { display: grid; gap: 8px; margin-top: 14px; }
+dialog .btn { min-height: 52px; }
+
+/* Fond de nuit : trois bandes tramées, puis uni. */
+.night {
+  min-height: 100dvh; padding-inline: max(8px, (100% - 520px) / 2); color: var(--paper); background-color: var(--night);
+  background-image:
+    repeating-conic-gradient(var(--night-4) 0 25%, transparent 0 50%),
+    repeating-conic-gradient(var(--night-3) 0 25%, transparent 0 50%),
+    repeating-conic-gradient(var(--night-2) 0 25%, transparent 0 50%),
+    linear-gradient(var(--night-top) 0 70px, var(--night-4) 0 140px, var(--night-3) 0 210px, transparent 0);
+  background-size: calc(var(--u) * 4) calc(var(--u) * 4), calc(var(--u) * 4) calc(var(--u) * 4), calc(var(--u) * 4) calc(var(--u) * 4), 100% 100%;
+  background-position: 0 calc(70px - var(--u) * 4), 0 calc(140px - var(--u) * 4), 0 calc(210px - var(--u) * 4), 0 0;
+  background-repeat: repeat-x, repeat-x, repeat-x, no-repeat;
+}
+
+/* Avancement : plein = maîtrisée, damier = en cours, vide = à apprendre. */
+.status-mastered { background: var(--ink); color: var(--piece-hi); box-shadow: inset 0 var(--u) 0 #4a4e5c; }
 .status-learning {
-  background: repeating-linear-gradient(135deg, var(--ink) 0 2.5px, transparent 2.5px 8px);
-  box-shadow: inset 0 0 0 2px var(--ink);
+  background: repeating-conic-gradient(var(--ink) 0 25%, var(--piece-hi) 0 50%) 0 0 / calc(var(--u) * 3) calc(var(--u) * 3);
+  color: var(--ink); box-shadow: inset 0 0 0 var(--u) var(--ink);
 }
-.status-todo { box-shadow: inset 0 0 0 2px var(--ink); }
-.letter { padding: 1px 5px; border-radius: 2px; background: var(--piece); }
+.status-todo { background: var(--piece-hi); color: var(--ink); box-shadow: inset 0 0 0 var(--u) var(--ink), inset 0 calc(var(--u) * -3) 0 var(--piece); }
 .status-mastered .letter { background: var(--ink); }
+.status-learning .letter, .status-todo .letter { background: var(--piece-hi); }
+.letter { padding: 0 var(--u); font: 27px/24px var(--font-pixel); }
+/* Sur fond de nuit (lignes de la bibliothèque), la bande s'inverse : couleur du morceau. */
+.on-night .status-mastered { background: var(--piece); box-shadow: none; }
+.on-night .status-learning { background: repeating-conic-gradient(var(--piece) 0 25%, var(--night) 0 50%) 0 0 / calc(var(--u) * 2) calc(var(--u) * 2); box-shadow: inset 0 0 0 var(--u) var(--piece); }
+.on-night .status-todo { background: var(--night); box-shadow: inset 0 0 0 var(--u) var(--piece); }
 
 .sr-only { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

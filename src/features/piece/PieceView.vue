@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, shallowRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { capitalize, formatAgo, formatDuration, formatMonth, formatTime, plural } from '../../domain/format'
 import { cleanNote, NOTE_MAX_LENGTH, STATUS_LABELS, type Piece, type SectionStatus } from '../../domain/piece'
 import { totalSec, totalTurns, type PracticeSession } from '../../domain/practiceSession'
-import { mainAction, resumeLabel, withStatuses } from '../../domain/repertoire'
+import { becomesLearned, mainAction, resumeLabel, withStatuses } from '../../domain/repertoire'
 import { absorberOf, describeSections, patchSection, removeSection, type SectionView } from '../../domain/sections'
 import { pieces, sessions } from '../../infrastructure/storage'
 import AppIcon from '../../ui/AppIcon.vue'
+import { takeCheer } from '../../ui/cheer'
 import { titleSize } from '../../ui/titleSize'
 import { enterImmersive } from '../practice/immersive'
 
@@ -21,6 +22,7 @@ onMounted(async () => {
   if (!found) return router.replace({ name: 'library' })
   history.value = await sessions.listByPiece(props.id)
   piece.value = found
+  if (takeCheer(props.id)) cheer()
 })
 
 const views = computed(() => (piece.value ? describeSections(piece.value.sections, piece.value.durationSec) : []))
@@ -38,6 +40,22 @@ const dates = computed(() => {
     lastPracticedAt && `joué ${formatAgo(lastPracticedAt, now)}`,
   ].filter(Boolean).join(', '))
 })
+
+/** Revient en arrière quand c'est possible, pour retrouver le rayon, la recherche et le défilement. */
+function backToLibrary() {
+  if (/^\/(\?|$)/.test(window.history.state?.back ?? '')) router.back()
+  else void router.push({ name: 'library' })
+}
+
+const CHEER_MS = 1600
+const isCheering = ref(false)
+let cheerTimer: ReturnType<typeof setTimeout> | undefined
+
+function cheer() {
+  isCheering.value = true
+  cheerTimer = setTimeout(() => (isCheering.value = false), CHEER_MS)
+}
+onBeforeUnmount(() => clearTimeout(cheerTimer))
 
 const practiceLink = (query: Record<string, string> = {}) => ({ name: 'practice', params: { id: props.id }, query })
 
@@ -82,9 +100,11 @@ function openStatus(section: SectionView) {
 
 async function rate(sectionIds: string[], status: SectionStatus) {
   if (!piece.value) return
+  const before = piece.value
   const statuses = Object.fromEntries(sectionIds.map((id) => [id, status]))
-  await save(withStatuses(piece.value, statuses, Date.now()))
+  await save(withStatuses(before, statuses, Date.now()))
   statusDialog.value?.close()
+  if (becomesLearned(before, piece.value)) cheer()
 }
 
 // --- Modifier une section : son nom, ou la supprimer
@@ -129,36 +149,35 @@ async function remove() {
 </script>
 
 <template>
-  <main v-if="piece" class="piece" :data-color="piece.color">
+  <main v-if="piece" class="sheet night" :data-color="piece.color">
     <nav>
-      <RouterLink :to="{ name: 'library' }" class="btn bare" aria-label="Retour aux morceaux"><AppIcon name="back" :size="26" /></RouterLink>
-      <RouterLink :to="{ name: 'edit', params: { id } }" class="btn bare push"><AppIcon name="edit" :size="22" />Modifier</RouterLink>
-      <RouterLink :to="practiceLink({ mode: 'decouper' })" class="btn bare" @click="enterImmersive"><AppIcon name="cut" />Découper</RouterLink>
+      <button type="button" aria-label="Retour aux morceaux" @click="backToLibrary"><AppIcon name="back" /></button>
+      <RouterLink :to="{ name: 'edit', params: { id } }" class="push"><AppIcon name="edit" />Modifier</RouterLink>
+      <RouterLink :to="practiceLink({ mode: 'decouper' })" @click="enterImmersive"><AppIcon name="cut" />Découper</RouterLink>
     </nav>
-    <h1 class="title" :class="titleSize(piece.title)">{{ piece.title }}</h1>
-    <p>{{ [piece.source, piece.channel && `vidéo de ${piece.channel}`].filter(Boolean).join(', ') }}</p>
-    <p>{{ practice }}</p>
-    <p v-if="dates">{{ dates }}</p>
-    <button v-if="piece.note" type="button" class="note" @click="openNote">
-      <span class="sr-only">Modifier la note : </span><span class="excerpt">{{ piece.note }}</span><AppIcon name="edit" :size="22" />
+    <header class="pix-win piece">
+      <h1 class="title" :class="titleSize(piece.title)">{{ piece.title }}</h1>
+      <p>{{ [piece.source, piece.channel && `vidéo de ${piece.channel}`].filter(Boolean).join(', ') }}</p>
+      <p>{{ practice }}</p>
+      <p v-if="dates">{{ dates }}</p>
+    </header>
+    <button v-if="piece.note" type="button" class="pix-win paper note" @click="openNote">
+      <span class="sr-only">Modifier la note : </span><span class="excerpt">{{ piece.note }}</span><AppIcon name="edit" />
     </button>
-    <button v-else type="button" class="btn bare add-note" @click="openNote"><AppIcon name="plus" :size="22" />Ajouter une note</button>
+    <button v-else type="button" class="add-note" @click="openNote"><AppIcon name="plus" />Ajouter une note</button>
 
-    <ul>
-      <li
-        v-for="s in views" :key="s.id" class="line"
-        :style="{ minHeight: `${Math.min(110, 60 + (s.endSec - s.startSec) * 0.7)}px` }"
-      >
+    <ul class="pix-win">
+      <li v-for="s in views" :key="s.id" class="line">
         <button
           type="button" class="mark" :class="`status-${s.status}`"
           :aria-label="`Noter l'avancement, ${s.label} : ${STATUS_LABELS[s.status].toLowerCase()}`" @click="openStatus(s)"
         ><span class="letter">{{ s.letter }}</span></button>
         <RouterLink :to="practiceLink({ section: s.id })" class="row" @click="enterImmersive">
-          <span class="text"><strong>{{ s.name || (views.length > 1 ? `Section ${s.letter}` : 'Morceau entier') }}</strong><span>{{ progress(s) }}</span></span>
-          <span>{{ formatTime(s.startSec) }}</span>
+          <span class="text"><strong class="title">{{ s.name || (views.length > 1 ? `Section ${s.letter}` : 'Morceau entier') }}</strong><span>{{ progress(s) }}</span></span>
+          <span class="time">{{ formatTime(s.startSec) }}</span>
         </RouterLink>
         <button v-if="views.length > 1 || s.name" type="button" class="edit" :aria-label="`Modifier la section ${s.letter}`" @click="openSection(s)">
-          <AppIcon name="edit" :size="22" />
+          <AppIcon name="edit" />
         </button>
       </li>
     </ul>
@@ -166,70 +185,74 @@ async function remove() {
 
     <div v-if="main?.wholePiece" class="actions">
       <p>Rejoue-le en entier, puis note ce qui tient encore.</p>
-      <RouterLink :to="practiceLink()" class="btn outline" @click="enterImmersive">{{ resumeLabel(piece) }}</RouterLink>
-      <RouterLink :to="practiceLink({ section: 'toutes' })" class="btn solid" @click="enterImmersive"><AppIcon name="play" :size="22" />{{ main.label }}</RouterLink>
+      <RouterLink :to="practiceLink()" class="pix-btn btn" @click="enterImmersive">{{ resumeLabel(piece) }}</RouterLink>
+      <RouterLink :to="practiceLink({ section: 'toutes' })" class="pix-btn ink btn" @click="enterImmersive"><AppIcon name="play" />{{ main.label }}</RouterLink>
     </div>
     <div v-else class="actions">
-      <RouterLink v-if="views.length > 1" :to="practiceLink({ section: 'toutes' })" class="btn outline" @click="enterImmersive">Jouer le morceau en entier</RouterLink>
-      <RouterLink v-else :to="practiceLink({ mode: 'decouper' })" class="btn outline" @click="enterImmersive"><AppIcon name="cut" />Découper en sections</RouterLink>
-      <RouterLink :to="practiceLink()" class="btn solid" @click="enterImmersive"><AppIcon name="play" :size="22" />{{ main?.label }}</RouterLink>
+      <RouterLink v-if="views.length > 1" :to="practiceLink({ section: 'toutes' })" class="pix-btn btn" @click="enterImmersive">Jouer le morceau en entier</RouterLink>
+      <RouterLink v-else :to="practiceLink({ mode: 'decouper' })" class="pix-btn btn" @click="enterImmersive"><AppIcon name="cut" />Découper en sections</RouterLink>
+      <RouterLink :to="practiceLink()" class="pix-btn ink btn" @click="enterImmersive"><AppIcon name="play" />{{ main?.label }}</RouterLink>
     </div>
 
-    <dialog ref="statusDialog" aria-labelledby="status-title">
-      <h2 id="status-title">Où en es-tu ?</h2>
+    <div v-if="isCheering" class="cheer" aria-hidden="true">
+      <AppIcon v-for="n in 5" :key="n" name="note" :size="n % 2 ? 36 : 24" />
+    </div>
+
+    <dialog ref="statusDialog" class="pix-win paper" aria-labelledby="status-title">
+      <h2 id="status-title" class="title">Où en es-tu ?</h2>
       <p>{{ rated?.label }}</p>
       <div class="choices" role="group" aria-labelledby="status-title">
         <button
-          v-for="status in STATUSES" :key="status" type="button" class="btn state" :aria-pressed="rated?.status === status"
+          v-for="status in STATUSES" :key="status" type="button" class="pix-btn btn state" :aria-pressed="rated?.status === status"
           @click="rate([rated!.id], status)"
         >
           <span class="swatch" :class="`status-${status}`" />{{ STATUS_LABELS[status] }}
           <AppIcon v-if="rated?.status === status" class="push" name="check" />
         </button>
-        <button v-if="views.length > 1" type="button" class="btn outline all" @click="rate(views.map((s) => s.id), 'mastered')">
+        <button v-if="views.length > 1" type="button" class="pix-btn btn small" @click="rate(views.map((s) => s.id), 'mastered')">
           Tout le morceau est maîtrisé
         </button>
-        <button type="button" class="btn outline" @click="statusDialog?.close()">Annuler</button>
+        <button type="button" class="pix-btn btn" @click="statusDialog?.close()">Annuler</button>
       </div>
     </dialog>
 
-    <dialog ref="noteDialog" aria-labelledby="note-title">
+    <dialog ref="noteDialog" class="pix-win paper" aria-labelledby="note-title">
       <form @submit.prevent="saveNote">
-        <h2 id="note-title" class="heading" tabindex="-1" autofocus>Note</h2>
+        <h2 id="note-title" class="title" tabindex="-1" autofocus>Note</h2>
         <textarea
-          ref="noteField" v-model="newNote" class="field" rows="7" :maxlength="NOTE_MAX_LENGTH"
+          ref="noteField" v-model="newNote" class="pix field" rows="7" :maxlength="NOTE_MAX_LENGTH"
           aria-labelledby="note-title" placeholder="Doigté, passage à surveiller…"
         />
         <div class="choices">
-          <button type="submit" class="btn solid">Enregistrer</button>
-          <button type="button" class="btn outline" @click="noteDialog?.close()">Annuler</button>
+          <button type="submit" class="pix-btn ink btn">Enregistrer</button>
+          <button type="button" class="pix-btn btn" @click="noteDialog?.close()">Annuler</button>
         </div>
       </form>
     </dialog>
 
-    <dialog ref="sectionDialog" aria-labelledby="section-title" @cancel="onSectionCancel">
+    <dialog ref="sectionDialog" class="pix-win paper" aria-labelledby="section-title" @cancel="onSectionCancel">
       <template v-if="isRemoving">
-        <h2 id="section-title">Supprimer la section {{ edited?.letter }} ?</h2>
+        <h2 id="section-title" class="title">Supprimer la section {{ edited?.letter }} ?</h2>
         <p v-if="edited && absorber" class="effect">
           Son passage, de {{ formatTime(edited.startSec) }} à {{ formatTime(edited.endSec) }}, rejoindra la section {{ absorber.letter }}{{
             absorber.status !== edited.status && absorber.status !== 'learning' ? ', qui passera «\u00a0en cours\u00a0»' : '' }}.
         </p>
         <div class="choices">
-          <button type="button" class="btn solid" @click="remove">Supprimer</button>
-          <button ref="keepButton" type="button" class="btn outline" @click="isRemoving = false">Garder</button>
+          <button type="button" class="pix-btn ink btn" @click="remove">Supprimer</button>
+          <button ref="keepButton" type="button" class="pix-btn btn" @click="isRemoving = false">Garder</button>
         </div>
       </template>
       <form v-else @submit.prevent="saveName">
         <!-- Le titre prend le focus : sur le champ, le clavier s'ouvrirait et cacherait « Supprimer ». -->
-        <h2 id="section-title" class="heading" tabindex="-1" autofocus>Modifier la section {{ edited?.letter }}</h2>
+        <h2 id="section-title" class="title" tabindex="-1" autofocus>Modifier la section {{ edited?.letter }}</h2>
         <input
-          v-model="newName" class="field" maxlength="30" autocomplete="off" enterkeyhint="done"
+          v-model="newName" class="pix field" maxlength="30" autocomplete="off" enterkeyhint="done"
           :aria-label="`Nom de la section ${edited?.letter}`" placeholder="Refrain, pont…"
         />
         <div class="choices">
-          <button type="submit" class="btn solid">Enregistrer</button>
-          <button type="button" class="btn outline" @click="sectionDialog?.close()">Annuler</button>
-          <button v-if="views.length > 1" type="button" class="btn bare" @click="askRemoval"><AppIcon name="trash" :size="22" />Supprimer la section</button>
+          <button type="submit" class="pix-btn ink btn">Enregistrer</button>
+          <button type="button" class="pix-btn btn" @click="sectionDialog?.close()">Annuler</button>
+          <button v-if="views.length > 1" type="button" class="btn small" @click="askRemoval"><AppIcon name="trash" />Supprimer la section</button>
         </div>
       </form>
     </dialog>
@@ -237,42 +260,51 @@ async function remove() {
 </template>
 
 <style scoped>
-.piece {
-  display: flex; flex-direction: column; max-width: 520px; min-height: 100dvh; margin: 0 auto;
-  padding: calc(12px + env(safe-area-inset-top)) 20px 0; background: var(--piece);
-}
-nav { display: flex; margin: 0 -12px; }
+.sheet { display: flex; flex-direction: column; gap: 8px; padding-top: env(safe-area-inset-top); }
+nav { display: flex; padding-top: 4px; }
+nav > * { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 48px; height: 48px; padding: 0 8px; font: 400 27px/27px var(--font-pixel); }
 .push { margin-left: auto; }
-h1 { margin: 8px 0; font-size: clamp(38px, 12.8vw, 56px); line-height: 1; }
-h1.m { font-size: clamp(30px, 9.5vw, 42px); line-height: 1.05; }
-h1.s { font-size: clamp(26px, 7.5vw, 34px); line-height: 1.1; }
-p { font-size: 17px; line-height: 24px; }
-.note { display: flex; align-items: flex-start; gap: 12px; min-height: 48px; margin-top: 4px; padding: 8px 0; font-size: 17px; line-height: 24px; text-align: left; }
+@media (max-width: 350px) { nav > * { font-size: 22px; } }
+header p { font-size: 16px; line-height: 22px; overflow-wrap: anywhere; }
+h1 { margin-bottom: 6px; }
+.note { display: flex; align-items: flex-start; gap: 12px; padding-block: 10px; font-size: 16px; line-height: 22px; text-align: left; }
 /* Trois lignes au plus : les sections restent à l'écran. La note entière se lit en la touchant. */
 .excerpt {
   flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3;
   overflow: hidden; overflow-wrap: anywhere; white-space: pre-line;
 }
-.add-note { align-self: flex-start; margin-left: -12px; }
-ul { display: flex; flex-direction: column; gap: 4px; margin: 24px 0; }
-.line { display: flex; }
-.edit { display: grid; place-items: center; width: 48px; min-height: 48px; margin-right: -12px; flex: none; }
-.row { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; padding-left: 16px; font-size: 16px; }
-.mark { display: grid; place-items: center; width: 60px; flex: none; border-radius: 4px; font-size: 24px; font-weight: 750; }
-.text { flex: 1; min-width: 0; font-size: 15px; line-height: 20px; }
-.text strong { display: block; font-size: 21px; line-height: 26px; font-weight: 650; overflow-wrap: anywhere; }
-.tip { margin-bottom: 16px; }
-.actions {
-  position: sticky; bottom: 0; display: grid; gap: 8px; margin: auto -20px 0;
-  padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); background: var(--piece);
-}
-.heading { outline: none; }
-.effect { margin-top: 8px; }
-.field { display: block; width: 100%; height: 54px; margin-top: 16px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; font-size: 17px; font-weight: 500; }
+.add-note { align-self: flex-start; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; font-size: 16px; font-weight: 600; }
+
+ul { padding-block: 8px; }
+.line { display: flex; align-items: center; min-height: 60px; }
+.line + .line { border-top: 2px solid var(--night-line); }
+.mark { display: grid; place-items: center; width: 48px; height: 48px; flex: none; }
+.row { flex: 1; min-width: 0; min-height: 58px; display: flex; align-items: center; gap: 8px; padding: 4px 0 4px 10px; }
+.row:focus-visible, .edit:focus-visible { outline-offset: -3px; }
+.text { flex: 1; min-width: 0; font-size: 14px; line-height: 18px; color: var(--mist); }
+.text strong { display: block; color: var(--paper); }
+.time { font: 400 22px/24px var(--font-pixel); }
+.edit { display: grid; place-items: center; width: 48px; height: 48px; flex: none; color: var(--mist); }
+.tip { padding: 0 12px; font-size: 15px; line-height: 20px; color: var(--mist); }
+
+.actions { position: sticky; bottom: 0; display: grid; gap: 6px; margin-top: auto; padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); background: var(--night); }
+.actions p { font-size: 15px; line-height: 21px; text-align: center; color: var(--mist); }
+
+.state { justify-content: flex-start; }
+.swatch { width: 28px; height: 28px; flex: none; margin-right: 4px; }
+/* Encre sur encre : sans ce filet, « Maîtrisée » choisie n'aurait plus de dessin. */
+[aria-pressed='true'] .status-mastered { box-shadow: inset 0 0 0 var(--u) var(--piece-hi); }
+.small { font-size: 22px; line-height: 22px; }
 textarea.field { height: auto; padding-block: 12px; line-height: 24px; resize: none; }
-.field::placeholder { color: var(--day-muted); opacity: 1; }
-.choices { display: grid; gap: 8px; margin-top: 16px; }
-.state { justify-content: flex-start; gap: 12px; }
-.swatch { width: 28px; height: 28px; flex: none; border-radius: 4px; }
-.all { margin-top: 8px; }
+
+/* Des notes montent une fois : le morceau vient d'être entièrement maîtrisé. */
+.cheer { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.cheer svg { position: absolute; bottom: 30%; color: var(--gold-text); filter: drop-shadow(var(--u) var(--u) 0 var(--night)); opacity: 0; animation: rise 1.2s steps(12, end) forwards; }
+.cheer svg:nth-child(1) { left: 14%; }
+.cheer svg:nth-child(2) { left: 32%; animation-delay: 0.15s; }
+.cheer svg:nth-child(3) { left: 50%; animation-delay: 0.05s; }
+.cheer svg:nth-child(4) { left: 68%; animation-delay: 0.25s; }
+.cheer svg:nth-child(5) { left: 84%; animation-delay: 0.1s; }
+@keyframes rise { 0% { transform: translateY(0); opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(-168px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cheer { display: none; } }
 </style>

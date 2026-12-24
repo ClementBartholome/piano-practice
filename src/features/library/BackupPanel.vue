@@ -91,7 +91,7 @@ async function restore() {
 <style scoped>
 .backup { margin-top: 32px; }
 .backup > h2 { font-size: 17px; line-height: 22px; font-weight: 600; }
-p { margin-top: 4px; font-size: 15px; line-height: 21px; color: var(--day-muted); }
+p { margin-top: 4px; font-size: 15px; line-height: 21px; color: var(--muted); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .error { margin-top: 12px; padding: 10px 12px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 16px; }
 dialog p { margin-top: 8px; font-size: 17px; line-height: 24px; color: var(--ink); }

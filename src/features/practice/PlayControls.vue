@@ -21,30 +21,30 @@ const emit = defineEmits<{ command: [command: PlayerCommand]; mode: [mode: Pract
 <template>
   <div class="controls">
     <button
-      type="button" class="key main" :disabled="!isReady" :aria-label="isPlaying ? 'Pause' : 'Lecture'"
+      type="button" class="pix-btn key main" :disabled="!isReady" :aria-label="isPlaying ? 'Pause' : 'Lecture'"
       @click="emit('command', 'togglePlay')"
     >
-      <AppIcon :name="isPlaying ? 'pause' : 'play'" :size="46" />
+      <AppIcon :name="isPlaying ? 'pause' : 'play'" :size="48" />
     </button>
-    <button type="button" class="key replay" :disabled="!isReady" @click="emit('command', 'replaySection')">
-      <AppIcon name="replay" :size="26" />{{ hasActive ? 'Rejouer' : 'Au début' }}
+    <button type="button" class="pix-btn key replay" :disabled="!isReady" @click="emit('command', 'replaySection')">
+      <AppIcon name="replay" />{{ hasActive ? 'Rejouer' : 'Au début' }}
     </button>
     <div class="pair">
-      <button type="button" class="key" :disabled="!isReady" aria-label="Reculer de 5 secondes" @click="emit('command', 'rewind')">−5</button>
-      <button type="button" class="key" :disabled="!isReady" aria-label="Avancer de 5 secondes" @click="emit('command', 'forward')">+5</button>
+      <button type="button" class="pix-btn key num" :disabled="!isReady" aria-label="Reculer de 5 secondes" @click="emit('command', 'rewind')">−5</button>
+      <button type="button" class="pix-btn key num" :disabled="!isReady" aria-label="Avancer de 5 secondes" @click="emit('command', 'forward')">+5</button>
     </div>
     <div :class="{ pair: canExtend }">
-      <button type="button" class="key rate" :aria-label="`Vitesse : ${formatRate(rate)}${progressive ? ', progressive' : ''}`" @click="emit('mode', 'speed')">
-        {{ formatRate(rate) }}<AppIcon v-if="progressive" name="rise" :size="18" />
+      <button type="button" class="pix-btn key rate" :aria-label="`Vitesse : ${formatRate(rate)}${progressive ? ', progressive' : ''}`" @click="emit('mode', 'speed')">
+        {{ formatRate(rate) }}<AppIcon v-if="progressive" name="rise" :size="12" />
       </button>
       <button
-        v-if="canExtend" type="button" class="key extend" :disabled="!isReady || !nextLetter"
+        v-if="canExtend" type="button" class="pix-btn key num extend" :disabled="!isReady || !nextLetter"
         :aria-label="`Ajouter la section ${nextLetter ?? 'suivante'} à la boucle`" @click="emit('command', 'extendLoop')"
       >+{{ nextLetter && ` ${nextLetter}` }}</button>
     </div>
     <div class="pair">
-      <button type="button" class="key" aria-label="Découper en sections" @click="emit('mode', 'cut')"><AppIcon name="cut" /></button>
-      <button type="button" class="key" aria-label="Terminer la séance et faire le bilan" @click="emit('finish')">
+      <button type="button" class="pix-btn key" aria-label="Découper en sections" @click="emit('mode', 'cut')"><AppIcon name="cut" /></button>
+      <button type="button" class="pix-btn key" aria-label="Terminer la séance et faire le bilan" @click="emit('finish')">
         <AppIcon name="check" /><span class="word">Bilan</span>
       </button>
     </div>
@@ -55,12 +55,12 @@ const emit = defineEmits<{ command: [command: PlayerCommand]; mode: [mode: Pract
 .controls { container-type: inline-size; display: grid; grid-template-rows: 92fr 60fr minmax(44px, 54fr) minmax(44px, 52fr) minmax(52px, 54fr); gap: 8px; min-height: 0; }
 .controls > div { display: grid; min-height: 0; }
 .pair { grid-template-columns: 1fr 1fr; gap: 8px; }
-.extend { box-shadow: inset 0 0 0 2px var(--piece); }
-.replay { flex-direction: column; gap: 4px; font-size: 16px; }
+.extend { --edge: var(--piece); white-space: nowrap; }
+.replay { flex-direction: column; gap: 2px; font-size: 16px; }
 /* En paysage, le bouton est trop étroit pour un mot lisible depuis le piano. */
 @container (max-width: 180px) {
   .word { display: none; }
-  .pair .rate { flex-direction: column; gap: 0; font-size: 18px; font-stretch: 78%; }
+  .pair .rate { flex-direction: column; gap: 1px; font-size: 18px; line-height: 20px; font-stretch: 75%; }
 }
 @media (max-height: 340px) { .replay { flex-direction: row; font-size: 15px; gap: 5px; } }
 </style>

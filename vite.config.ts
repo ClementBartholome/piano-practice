@@ -22,8 +22,8 @@ export default defineConfig({
         start_url: './',
         scope: './',
         display: 'standalone',
-        theme_color: '#8fb3de',
-        background_color: '#eceef1',
+        theme_color: '#4a3f7a',
+        background_color: '#1d1a33',
         // « Partager » depuis YouTube : les paramètres reçus sont lus dans router.ts.
         share_target: {
           action: './',

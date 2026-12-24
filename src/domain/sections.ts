@@ -1,4 +1,4 @@
-import { newSection, type Piece, type Section } from './piece'
+import { newSection, type Piece, type Section, type SectionStatus } from './piece'
 
 export const MIN_SECTION_SEC = 1
 
@@ -33,6 +33,13 @@ export function describeSections(sections: readonly Section[], durationSec: numb
 function labelOf(section: Section, letter: string, isAlone: boolean): string {
   if (section.name) return `${letter} ${section.name}`
   return isAlone ? 'Morceau entier' : `Section ${letter}`
+}
+
+/** Nombre de sections par avancement, du plus su au moins su, sans les absents. */
+export function countByStatus(sections: readonly Section[]): { status: SectionStatus; count: number }[] {
+  return (['mastered', 'learning', 'todo'] as const)
+    .map((status) => ({ status, count: sections.filter((s) => s.status === status).length }))
+    .filter(({ count }) => count > 0)
 }
 
 export function sectionAt<T extends Section>(sections: readonly T[], seconds: number): T | undefined {

@@ -16,6 +16,9 @@ export const SHELF_LABELS: Record<Shelf, string> = {
 
 export const isLearned = (piece: Pick<Piece, 'sections'>) => piece.sections.every((s) => s.status === 'mastered')
 
+export const becomesLearned = (before: Pick<Piece, 'sections'>, after: Pick<Piece, 'sections'>) =>
+  !isLearned(before) && isLearned(after)
+
 const isStale = (piece: Piece, now: number) =>
   daysBetween(piece.lastPracticedAt ?? piece.createdAt, now) > STALE_DAYS
 
@@ -38,6 +41,17 @@ export function shelve(pieces: readonly Piece[], now: number): { shelf: Shelf; p
     .filter(({ pieces }) => pieces.length > 0)
 }
 
+export function countByShelf(pieces: readonly Piece[], now: number): Record<Shelf, number> {
+  const counts = { current: 0, review: 0, learned: 0, paused: 0 }
+  for (const piece of pieces) counts[shelfOf(piece, now)]++
+  return counts
+}
+
+/** Au-delà de 5 morceaux, un rayon n'en montre que 4. Ceux en cours restent tous visibles. */
+export function previewShelf(shelf: Shelf, pieces: Piece[]): Piece[] {
+  return shelf === 'current' || pieces.length <= 5 ? pieces : pieces.slice(0, 4)
+}
+
 /** Vieux morceau dont une partie au moins était sue : mieux vaut le rejouer en entier avant de le retravailler. */
 export function needsRefresh(piece: Piece, now: number): boolean {
   return (
@@ -54,17 +68,29 @@ export function resumeSection(piece: Pick<Piece, 'sections' | 'lastSectionId'>):
   return fromLast.find((s) => s.status !== 'mastered') ?? sections[last]!
 }
 
+const isUntouched = (piece: Piece) => !piece.lastSectionId && !piece.lastPracticedAt
+
+/** Rien à nommer pour un morceau jamais commencé, ou d'une seule section. */
+const namedResume = (piece: Piece) =>
+  isUntouched(piece) || piece.sections.length === 1 ? null : resumeSection(piece)
+
 export function resumeLabel(piece: Piece): string {
-  if (!piece.lastSectionId && !piece.lastPracticedAt) return 'Commencer'
-  if (piece.sections.length === 1) return 'Reprendre'
-  return `Reprendre à la section ${sectionLetter(piece.sections.indexOf(resumeSection(piece)))}`
+  const section = namedResume(piece)
+  if (section) return `Reprendre à la section ${sectionLetter(piece.sections.indexOf(section))}`
+  return isUntouched(piece) ? 'Commencer' : 'Reprendre'
+}
+
+export interface MainAction {
+  label: string
+  wholePiece: boolean
+  /** Section que nomme le bouton. `null` : il n'en nomme pas. */
+  resumedId: string | null
 }
 
 /** Ce que lance le gros bouton d'un morceau : la remise en route en entier, ou la reprise d'une section. */
-export function mainAction(piece: Piece, now: number): { label: string; wholePiece: boolean } {
-  return needsRefresh(piece, now)
-    ? { label: 'Remise en route', wholePiece: true }
-    : { label: resumeLabel(piece), wholePiece: false }
+export function mainAction(piece: Piece, now: number): MainAction {
+  if (needsRefresh(piece, now)) return { label: 'Remise en route', wholePiece: true, resumedId: null }
+  return { label: resumeLabel(piece), wholePiece: false, resumedId: namedResume(piece)?.id ?? null }
 }
 
 /**

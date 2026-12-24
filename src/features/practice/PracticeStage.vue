@@ -3,7 +3,9 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import type { Piece, SectionStatus } from '../../domain/piece'
 import type { PlayerCommand } from '../../domain/playerCommand'
+import { becomesLearned } from '../../domain/repertoire'
 import { loopLabel } from '../../domain/sectionLoop'
+import { requestCheer } from '../../ui/cheer'
 import CutBar from './CutBar.vue'
 import CutPanel from './CutPanel.vue'
 import { enterImmersive, leaveImmersive } from './immersive'
@@ -69,7 +71,9 @@ onBeforeRouteLeave(() => {
 async function saveSummary(statuses: Record<string, SectionStatus>) {
   // La séance d'abord : c'est elle qui dit que le morceau a été joué, donc que la date d'apprentissage est connue.
   await saveSession()
+  const before = piece.value
   setStatuses(statuses)
+  if (becomesLearned(before, piece.value)) requestCheer(before.id)
   leave()
 }
 </script>
@@ -142,7 +146,7 @@ async function saveSummary(statuses: Record<string, SectionStatus>) {
 .hint { padding: 16px; font-size: 16px; line-height: 1.4; color: var(--light-muted); }
 .error {
   position: absolute; left: 12px; bottom: 12px; max-width: min(520px, calc(100% - 24px));
-  padding: 12px 14px; border-radius: 6px; background: var(--light); color: var(--ink); line-height: 1.4;
+  padding: 12px 14px; background: var(--light); color: var(--ink); line-height: 1.4;
 }
 
 /* Paysage : la vidéo prend toute la hauteur, sauf si les commandes manquent de place. */

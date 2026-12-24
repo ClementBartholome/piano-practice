@@ -35,6 +35,6 @@ ul { display: flex; gap: 6px; margin-top: 10px; }
 li { flex: 1; }
 .slot { display: flex; align-items: flex-end; height: 72px; }
 .bar { width: 100%; min-height: 3px; border-radius: 3px; background: var(--ink); }
-.none { background: var(--day-line); }
-.day { display: block; margin-top: 6px; font-size: 14px; line-height: 18px; text-align: center; color: var(--day-muted); }
+.none { background: var(--paper-sh); }
+.day { display: block; margin-top: 6px; font-size: 14px; line-height: 18px; text-align: center; color: var(--muted); }
 </style>

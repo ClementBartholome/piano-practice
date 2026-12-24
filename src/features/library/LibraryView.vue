@@ -67,7 +67,7 @@ const shelves = computed(() => {
           :to="{ name: 'practice', params: { id: current.id }, query: main.wholePiece ? { section: 'toutes' } : {} }"
           class="btn solid" @click="enterImmersive"
         >
-          <AppIcon name="play" :size="22" />{{ main.label }}
+          <AppIcon name="play" :size="24" />{{ main.label }}
         </RouterLink>
       </section>
       <div v-if="list.length >= SEARCH_FROM" class="tools">
@@ -111,7 +111,7 @@ const shelves = computed(() => {
 </template>
 
 <style scoped>
-.library { container-type: inline-size; max-width: 520px; min-height: 100dvh; margin: 0 auto; }
+.library { container-type: inline-size; max-width: 520px; min-height: 100dvh; margin: 0 auto; background: var(--paper); color: var(--ink); }
 .current { padding: calc(28px + env(safe-area-inset-top)) 20px 20px; background: var(--piece); }
 .head { display: block; }
 .head p { font-size: 17px; line-height: 22px; }
@@ -121,7 +121,7 @@ h1 { margin-top: 4px; }
 .m, .s { font-size: min(9.5cqi, 48px); line-height: 1.05; }
 .overview { height: 76px; margin-top: 28px; font-size: 20px; }
 .current .btn { margin-top: 16px; }
-li { background: var(--piece); border-top: 2px solid var(--day); }
+li { background: var(--piece); border-top: 2px solid var(--paper); }
 .spine { display: flex; align-items: center; gap: 16px; min-height: 92px; padding: 12px 20px; }
 .text { flex: 1; min-width: 0; font-size: 15px; line-height: 20px; }
 .text strong { display: block; font-size: 23px; line-height: 28px; font-weight: 650; font-stretch: 88%; letter-spacing: 0; }
@@ -134,7 +134,7 @@ li { background: var(--piece); border-top: 2px solid var(--day); }
 .search { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; height: 56px; padding: 0 14px; border-radius: 10px; background: #fff; }
 .search:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
 .search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; font-size: 17px; outline: none; }
-.search input::placeholder { color: var(--day-muted); opacity: 1; }
+.search input::placeholder { color: var(--muted); opacity: 1; }
 .update {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: calc(10px + env(safe-area-inset-top)) 20px 10px; background: var(--ink); color: #fff; font-size: 16px; line-height: 21px;
