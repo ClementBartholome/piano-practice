@@ -32,13 +32,14 @@ Maquettes : https://claude.ai/artifact/P7mfmcSF9RMppcVE3XHaCf (accès privé).
   - Avant la première lecture, `seekTo` lance la vidéo. `started` dans `usePractice` gère ce cas.
   - Après un saut, l'ancienne position est encore annoncée un instant. `LoopController` attend, puis réessaie.
   - YouTube bloque la lecture depuis les navigateurs hébergés dans le cloud (« confirm you're not a bot »). Tester avec un faux `iframe_api`, puis sur un vrai téléphone.
+- **Sauvegarde** : un champ ajouté à `Piece` ou `PracticeSession` doit être facultatif et vérifié dans `src/domain/backup.ts`, sinon les anciens fichiers ne se restaurent plus.
 - **IndexedDB** refuse les proxys de Vue : garder les entités dans des `shallowRef` et les remplacer sans les modifier.
 - Écran allumé et plein écran demandent HTTPS ou `localhost`.
 - Web MIDI n'existe pas dans Safari.
 
 ## Où on en est
 
-Fait (lot 1) : bibliothèque, ajout, fiche, découpe, boucle avec élan, ±5 s, vitesse par section et progressive, temps de pratique, bilan de séance.
+Fait (lot 1) : bibliothèque, ajout, fiche, découpe, boucle avec élan, ±5 s, vitesse par section et progressive, temps de pratique, bilan de séance, renommage depuis la fiche, sauvegarde et restauration en JSON, recherche et rangement de la bibliothèque, remise en route des vieux morceaux.
 
 À valider sur le téléphone, avec le vrai YouTube : fluidité du retour de boucle, durée de l'élan, plein écran paysage, taille des boutons.
 
@@ -46,8 +47,9 @@ Reste du lot 1 :
 
 1. PWA installable (manifest, icônes, hors-ligne pour l'interface).
 2. Ajout d'un morceau par « Partager » depuis l'app YouTube (`share_target`).
-3. Export et import des données en JSON : elles ne vivent que sur le téléphone.
-4. Déploiement sur un VPS (Docker, nginx). GitHub Pages sert aux tests.
+3. Déploiement sur un VPS (Docker, nginx). GitHub Pages sert aux tests.
+
+Prédécoupage automatique : mis en attente, demande une étude approfondie. Le navigateur n'a accès ni à l'image ni au son du lecteur YouTube.
 
 Idées gardées en réserve : boucler sur plusieurs sections d'affilée, rappels de révision.
 

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
-import { capitalize, formatDuration, formatTime, plural } from '../../domain/format'
+import { capitalize, formatAgo, formatDuration, formatMonth, formatTime, plural } from '../../domain/format'
 import { STATUS_LABELS, type Piece } from '../../domain/piece'
 import { totalSec, totalTurns, type PracticeSession } from '../../domain/practiceSession'
+import { needsRefresh, resumeLabel } from '../../domain/repertoire'
 import { describeSections, patchSection, type SectionView } from '../../domain/sections'
 import { pieces, sessions } from '../../infrastructure/storage'
 import AppIcon from '../../ui/AppIcon.vue'
@@ -22,15 +23,20 @@ onMounted(async () => {
 })
 
 const views = computed(() => (piece.value ? describeSections(piece.value.sections, piece.value.durationSec) : []))
-const last = computed(() => views.value.find((s) => s.id === piece.value?.lastSectionId))
+const now = Date.now()
+/** Vieux morceau : on propose d'abord de le rejouer en entier pour voir ce qui tient. */
+const refresh = computed(() => piece.value !== null && needsRefresh(piece.value, now))
 const practice = computed(() =>
   history.value.length
     ? `${capitalize(formatDuration(totalSec(history.value)))} de pratique en ${plural(history.value.length, 'séance')}`
     : 'Pas encore travaillé',
 )
-const mainLabel = computed(() => {
-  if (!last.value) return history.value.length ? 'Reprendre' : 'Commencer'
-  return views.value.length > 1 ? `Reprendre à la section ${last.value.letter}` : 'Reprendre'
+const dates = computed(() => {
+  const { lastPracticedAt, learnedAt } = piece.value ?? {}
+  return capitalize([
+    learnedAt && `appris en ${formatMonth(learnedAt)}`,
+    lastPracticedAt && `joué ${formatAgo(lastPracticedAt, now)}`,
+  ].filter(Boolean).join(', '))
 })
 
 const practiceLink = (query: Record<string, string> = {}) => ({ name: 'practice', params: { id: props.id }, query })
@@ -71,6 +77,7 @@ async function saveName() {
     <h1 class="title">{{ piece.title }}</h1>
     <p>{{ [piece.source, piece.channel && `vidéo de ${piece.channel}`].filter(Boolean).join(', ') }}</p>
     <p>{{ practice }}</p>
+    <p v-if="dates">{{ dates }}</p>
 
     <ul>
       <li v-for="s in views" :key="s.id" class="line">
@@ -89,10 +96,15 @@ async function saveName() {
     </ul>
     <p v-if="views.length === 1" class="tip">Découpe la vidéo en sections pour les travailler une par une.</p>
 
-    <div class="actions">
+    <div v-if="refresh" class="actions">
+      <p>Rejoue-le en entier, puis note ce qui tient encore.</p>
+      <RouterLink :to="practiceLink()" class="btn outline" @click="enterImmersive">{{ resumeLabel(piece) }}</RouterLink>
+      <RouterLink :to="practiceLink({ section: 'toutes' })" class="btn solid" @click="enterImmersive"><AppIcon name="play" :size="22" />Remise en route</RouterLink>
+    </div>
+    <div v-else class="actions">
       <RouterLink v-if="views.length > 1" :to="practiceLink({ section: 'toutes' })" class="btn outline" @click="enterImmersive">Jouer le morceau en entier</RouterLink>
       <RouterLink v-else :to="practiceLink({ mode: 'decouper' })" class="btn outline" @click="enterImmersive"><AppIcon name="cut" />Découper en sections</RouterLink>
-      <RouterLink :to="practiceLink()" class="btn solid" @click="enterImmersive"><AppIcon name="play" :size="22" />{{ mainLabel }}</RouterLink>
+      <RouterLink :to="practiceLink()" class="btn solid" @click="enterImmersive"><AppIcon name="play" :size="22" />{{ resumeLabel(piece) }}</RouterLink>
     </div>
 
     <dialog ref="renameDialog" aria-labelledby="rename-title">

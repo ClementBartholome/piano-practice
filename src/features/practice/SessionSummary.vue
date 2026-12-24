@@ -5,11 +5,11 @@ import { STATUS_LABELS, type Piece, type SectionStatus } from '../../domain/piec
 import type { SectionView } from '../../domain/sections'
 import SectionStrip from '../../ui/SectionStrip.vue'
 
-const props = defineProps<{ piece: Piece; sections: SectionView[]; turns: Record<string, number>; seconds: number }>()
+const props = defineProps<{ piece: Piece; sections: SectionView[]; turns: Record<string, number>; playedIds: string[]; seconds: number }>()
 const emit = defineEmits<{ resume: []; save: [statuses: Record<string, SectionStatus>] }>()
 
 const STATUSES = Object.keys(STATUS_LABELS) as SectionStatus[]
-const worked = computed(() => props.sections.filter((s) => props.turns[s.id]))
+const worked = computed(() => props.sections.filter((s) => props.turns[s.id] || props.playedIds.includes(s.id)))
 const choices = ref(Object.fromEntries(worked.value.map((s) => [s.id, s.status])))
 /** Aperçu : la bande suit les choix avant même l'enregistrement. */
 const preview = computed(() => ({
@@ -30,7 +30,7 @@ const preview = computed(() => ({
         <h3>{{ worked.length > 1 ? 'Où en es-tu sur ces sections ?' : 'Où en es-tu sur cette section ?' }}</h3>
         <ul>
           <li v-for="s in worked" :key="s.id">
-            <div class="who"><strong>{{ s.label }}</strong><span>{{ plural(turns[s.id] ?? 0, 'tour') }}</span></div>
+            <div class="who"><strong>{{ s.label }}</strong><span>{{ turns[s.id] ? plural(turns[s.id]!, 'tour') : 'Jouée' }}</span></div>
             <div class="choices" role="group" :aria-label="`Avancement de ${s.label}`">
               <button
                 v-for="status in STATUSES" :key="status" type="button" :aria-pressed="choices[s.id] === status"

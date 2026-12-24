@@ -2,6 +2,7 @@
 import { onMounted, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { Piece } from '../../domain/piece'
+import { resumeSection } from '../../domain/repertoire'
 import { pieces } from '../../infrastructure/storage'
 import PracticeStage from './PracticeStage.vue'
 import type { PracticeOptions } from './usePractice'
@@ -24,8 +25,7 @@ onMounted(async () => {
 })
 
 function pickSection(piece: Piece, asked: unknown): string {
-  const known = (id: unknown) => piece.sections.find((s) => s.id === id)?.id
-  return known(asked) ?? known(piece.lastSectionId) ?? piece.sections[0]!.id
+  return (piece.sections.find((s) => s.id === asked) ?? resumeSection(piece)).id
 }
 </script>
 

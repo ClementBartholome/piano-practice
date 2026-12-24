@@ -25,6 +25,11 @@ export function formatAgo(timestamp: number, now: number): string {
   return `il y a ${plural(Math.floor(days / 365), 'an')}`
 }
 
+/** « mars 2026 » */
+export function formatMonth(timestamp: number): string {
+  return new Date(timestamp).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+}
+
 export function daysBetween(from: number, to: number): number {
   // Midi : un changement d'heure ne décale pas le compte.
   const noon = (timestamp: number) => new Date(timestamp).setHours(12, 0, 0, 0)

@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest'
+import { newSection, type Piece, type SectionStatus } from './piece'
+import { matchesSearch, needsRefresh, resumeLabel, resumeSection, shelfOf, withStatuses } from './repertoire'
+import { SectionCoverage } from './sectionCoverage'
+import { describeSections } from './sections'
+
+const DAY = 86_400_000
+const now = new Date(2026, 5, 15, 12).getTime()
+const STATUS: Record<string, SectionStatus> = { m: 'mastered', l: 'learning', t: 'todo' }
+
+/** « mlt » : une section maîtrisée, une en cours, une à apprendre. Identifiants : a, b, c… */
+function piece(statuses: string, daysAgo: number | null, lastSectionId: string | null = null): Piece {
+  return {
+    id: 'p', videoId: 'DOCJWYCdtU4', title: "Comptine d'un autre été", source: 'Amélie Poulain', channel: '',
+    color: 'bleu', durationSec: statuses.length * 10, leadInSec: 2, lastSectionId,
+    sections: [...statuses].map((c, i) => ({ ...newSection('abcdef'[i]!, i * 10), status: STATUS[c]! })),
+    createdAt: now - 5 * DAY, updatedAt: now, lastPracticedAt: daysAgo === null ? null : now - daysAgo * DAY,
+  }
+}
+
+it.each([
+  ['mlt', 1, 'current'], ['mlt', 30, 'current'], ['mlt', 31, 'paused'], ['t', null, 'current'],
+  ['mm', 1, 'learned'], ['mm', 400, 'learned'],
+] as const)('range %s, joué il y a %s jours : %s', (statuses, days, shelf) =>
+  expect(shelfOf(piece(statuses, days), now)).toBe(shelf),
+)
+
+it.each([
+  ['mm', 31, true], ['mlt', 90, true], ['mm', 30, false], ['ltt', 90, false], ['m', 90, false], ['mm', null, false],
+] as const)('remise en route de %s après %s jours : %s', (statuses, days, expected) =>
+  expect(needsRefresh(piece(statuses, days), now)).toBe(expected),
+)
+
+it.each([
+  ['mlt', 'b', 'b'], ['lmt', 'b', 'c'], ['lmm', 'c', 'a'], ['mmm', 'b', 'b'], ['mlt', null, 'b'], ['mlt', 'disparue', 'b'],
+])('reprise de %s après la section %s : %s', (statuses, last, expected) =>
+  expect(resumeSection(piece(statuses, 1, last)).id).toBe(expected),
+)
+
+it('nomme la reprise', () => {
+  expect(resumeLabel(piece('tt', null))).toBe('Commencer')
+  expect(resumeLabel(piece('l', 1, 'a'))).toBe('Reprendre')
+  expect(resumeLabel(piece('ml', 1, 'a'))).toBe('Reprendre à la section B')
+})
+
+describe('date d’apprentissage', () => {
+  it('se pose quand la dernière section est maîtrisée', () => {
+    expect(withStatuses(piece('ml', 1), { b: 'mastered' }, now).learnedAt).toBe(now)
+    expect(withStatuses(piece('lt', 1), { b: 'mastered' }, now).learnedAt).toBeUndefined()
+  })
+  it('reste celle de la première fois', () =>
+    expect(withStatuses({ ...piece('ml', 1), learnedAt: 7 }, { b: 'mastered' }, now).learnedAt).toBe(7))
+  it("n'est pas inventée pour un morceau su avant, oublié puis réappris", () => {
+    const known = piece('mm', 90)
+    const forgotten = { ...known, ...withStatuses(known, { b: 'learning' }, now) }
+    expect(withStatuses(forgotten, { b: 'mastered' }, now).learnedAt).toBeNull()
+  })
+})
+
+it.each([
+  ['ete', true], ['COMPTINE', true], ['poulain compt', true], ['d’un', true], ['  ', true], ['tine', false], ['été satie', false],
+])('recherche « %s » : %s', (query, expected) => expect(matchesSearch(piece('m', 1), query)).toBe(expected))
+
+describe('SectionCoverage', () => {
+  const views = describeSections(piece('mmm', 1).sections, 30)
+  const play = (c: SectionCoverage, from: number, to: number) => {
+    for (let s = from; s <= to; s += 0.25) c.tick(views, s)
+  }
+  it('retient les sections jouées au moins à moitié', () => {
+    const coverage = new SectionCoverage()
+    play(coverage, 0, 16)
+    expect(coverage.playedIds(views)).toEqual(['a', 'b'])
+  })
+  it('ignore les sauts', () => {
+    const coverage = new SectionCoverage()
+    play(coverage, 0, 2)
+    play(coverage, 25, 26)
+    expect(coverage.playedIds(views)).toEqual([])
+  })
+})

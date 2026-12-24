@@ -19,7 +19,7 @@ const router = useRouter()
 const container = ref<HTMLElement | null>(null)
 
 const {
-  active, canCut, currentSec, durationSec, error, isPlaying, isReady, mode, piece, rate, rates,
+  active, canCut, currentSec, durationSec, error, isPlaying, isReady, mode, piece, playedIds, rate, rates,
   sections, sessionSec, sessionTurns, wholeRate,
   cut, dispatch, editAt, mergeActive, nudge, rename, saveSession, select, setLeadIn, setMode,
   setSpeed, setStatuses,
@@ -101,7 +101,7 @@ async function saveSummary(statuses: Record<string, SectionStatus>) {
 
     <SessionSummary
       v-if="mode === 'summary'" class="summary-panel" :piece="piece" :sections="sections"
-      :turns="sessionTurns" :seconds="sessionSec" @resume="setMode('play')" @save="saveSummary"
+      :turns="sessionTurns" :played-ids="playedIds" :seconds="sessionSec" @resume="setMode('play')" @save="saveSummary"
     />
   </main>
 </template>

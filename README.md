@@ -32,7 +32,10 @@ Chaque push sur `main` lance les tests et déploie sur GitHub Pages.
 - **Vitesse progressive** : un cran de plus tous les 3 tours, jusqu'à 1×.
 - **Temps de pratique** : la lecture, plus les pauses de moins de 2 minutes.
 - **Commandes** : boutons et clavier émettent des `PlayerCommand`. L'entrée MIDI (lot 2) émettra les mêmes.
-- **Données** : elles restent dans le navigateur de l'appareil.
+- **Rangement de la bibliothèque** : déduit, jamais à la main. *Appris* : tout est maîtrisé. *Mis de côté* : inachevé et pas joué depuis plus de 30 jours. *En cours* : le reste.
+- **Reprise** : à la dernière section travaillée ou, si elle est maîtrisée, à la prochaine qui ne l'est pas.
+- **Remise en route** : après plus de 30 jours, un morceau su au moins en partie se rejoue d'abord en entier. Le bilan permet alors de noter chaque section jouée au moins à moitié.
+- **Données** : elles restent dans le navigateur de l'appareil. La sauvegarde est un fichier JSON ; la restaurer remplace tout.
 
 ## Raccourcis clavier
 
@@ -40,5 +43,5 @@ Espace : lecture / pause · ← → : reculer, avancer de 5 s · ↑ ↓ : secti
 
 ## Suite
 
-- PWA installable, « Partager » depuis YouTube, export et import des données
+- PWA installable, « Partager » depuis YouTube
 - Lot 2 : piloter le lecteur avec les touches du piano (Web MIDI)

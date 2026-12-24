@@ -76,6 +76,7 @@ function isPiece(v: unknown): v is Piece {
     (v.lastSectionId === null || isText(v.lastSectionId)) &&
     isTime(v.createdAt) && isTime(v.updatedAt) &&
     (v.lastPracticedAt === null || isTime(v.lastPracticedAt)) &&
+    (v.learnedAt === undefined || v.learnedAt === null || isTime(v.learnedAt)) &&
     Array.isArray(v.sections) && v.sections.every(isSection) && hasUniqueIds(v.sections) &&
     // Même règle que la découpe : la première section commence à 0, les autres se suivent.
     v.sections[0]?.startSec === 0 &&

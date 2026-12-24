@@ -5,6 +5,8 @@ import { progressiveRate } from '../../domain/playbackRate'
 import type { PlayerCommand } from '../../domain/playerCommand'
 import { PracticeClock } from '../../domain/practiceClock'
 import type { PracticeSession } from '../../domain/practiceSession'
+import { withStatuses } from '../../domain/repertoire'
+import { SectionCoverage } from '../../domain/sectionCoverage'
 import {
   canCutAt,
   cutAt,
@@ -66,6 +68,9 @@ export function usePractice(initial: Piece, options: PracticeOptions, container:
   const sessionSec = ref(0)
   const sessionTurns = shallowRef<Record<string, number>>({})
   let lastSavedAt = 0
+  const coverage = new SectionCoverage()
+  /** Sections jouées en déroulant le morceau, sans boucle. */
+  const playedIds = shallowRef<string[]>([])
 
   const durationSec = computed(() => piece.value.durationSec)
   const sections = computed(() => describeSections(piece.value.sections, durationSec.value))
@@ -122,6 +127,9 @@ export function usePractice(initial: Piece, options: PracticeOptions, container:
     learnDuration(p.getDuration())
     if (started) currentSec.value = p.getCurrentTime()
     if (state.value === 'playing') loop.tick(currentSec.value)
+    if (state.value === 'playing' && mode.value === 'play' && !activeId.value) {
+      coverage.tick(sections.value, currentSec.value)
+    } else coverage.interrupt()
 
     const now = performance.now()
     clock.tick(now, isPlaying.value)
@@ -252,7 +260,10 @@ export function usePractice(initial: Piece, options: PracticeOptions, container:
     const previous = mode.value
     mode.value = next
     sync()
-    if (next === 'summary') player.value?.pause()
+    if (next === 'summary') {
+      player.value?.pause()
+      playedIds.value = coverage.playedIds(sections.value)
+    }
     // En sortant de la découpe, on revient dans la section choisie.
     if (previous === 'cut' && next === 'play' && active.value) {
       if (isPlaying.value) replay()
@@ -313,13 +324,11 @@ export function usePractice(initial: Piece, options: PracticeOptions, container:
   }
 
   function setStatuses(statuses: Record<string, SectionStatus>) {
-    setSections(
-      piece.value.sections.map((s) => ({ ...s, status: statuses[s.id] ?? s.status })),
-    )
+    update(withStatuses(piece.value, statuses, Date.now()))
   }
 
   return {
-    active, canCut, currentSec, durationSec, error, isPlaying, isReady, mode, piece, rate, rates,
+    active, canCut, currentSec, durationSec, error, isPlaying, isReady, mode, piece, playedIds, rate, rates,
     sections, sessionSec, sessionTurns, wholeRate,
     cut, dispatch, editAt, mergeActive, nudge, rename, saveSession, select, setLeadIn, setMode,
     setSpeed, setStatuses,

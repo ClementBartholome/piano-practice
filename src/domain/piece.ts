@@ -38,6 +38,8 @@ export interface Piece {
   createdAt: number
   updatedAt: number
   lastPracticedAt: number | null
+  /** Première fois que tout a été maîtrisé. Absent : jamais ; `null` : avant que l'app ne retienne cette date. */
+  learnedAt?: number | null
 }
 
 export function newSection(id: string, startSec: number, from?: Section): Section {
