@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, type Ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from 'vue'
 import { LoopController } from '../../domain/loopController'
 import type { Piece, Section, SectionStatus } from '../../domain/piece'
 import { progressiveRate } from '../../domain/playbackRate'
@@ -85,6 +85,14 @@ export function usePractice(initial: Piece, options: PracticeOptions, container:
       ? progressiveRate(section.rate, streak.value, rates.value)
       : section.rate
   })
+
+  /** La reprise se fait à la dernière section réellement jouée, d'où qu'on l'ait choisie. */
+  watch(
+    () => (state.value === 'playing' && mode.value === 'play' ? activeId.value : null),
+    (id) => {
+      if (id && id !== piece.value.lastSectionId) update({ lastSectionId: id })
+    },
+  )
 
   onMounted(async () => {
     currentSec.value = entryOf(active.value)
@@ -233,7 +241,6 @@ export function usePractice(initial: Piece, options: PracticeOptions, container:
     streak.value = 0
     sync()
     if (!activeId.value) return
-    update({ lastSectionId: id })
     replay()
   }
 

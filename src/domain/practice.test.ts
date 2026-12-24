@@ -3,7 +3,7 @@ import { formatAgo, formatDuration, formatTime } from './format'
 import { progressiveRate } from './playbackRate'
 import { PracticeClock } from './practiceClock'
 import { secondsByWeekday, startOfWeek, totalTurns } from './practiceSession'
-import { suggestTitle } from './videoTitle'
+import { replaceSuggestion, suggestTitle } from './videoTitle'
 
 describe('progressiveRate', () => {
   const rates = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2]
@@ -96,6 +96,15 @@ it.each([
   ['Clair de lune (Synthesia)', 'Clair de lune', ''],
   ['Piano Tutorial', 'Piano Tutorial', ''],
 ])('propose un titre pour « %s »', (video, title, source) => expect(suggestTitle(video)).toEqual({ title, source }))
+
+it.each([
+  ['', '', 'Secunda', 'Secunda'],
+  ['To Zanarkand', 'To Zanarkand', 'Secunda', 'Secunda'],
+  ['Skyrim', 'Skyrim', '', ''],
+  ['Mon titre', 'To Zanarkand', 'Secunda', 'Mon titre'],
+])('champ « %s », suggestion « %s » puis « %s » : « %s »', (value, previous, next, expected) =>
+  expect(replaceSuggestion(value, previous, next)).toBe(expected),
+)
 
 describe('formatAgo', () => {
   const now = new Date(2026, 5, 15, 0, 30).getTime()

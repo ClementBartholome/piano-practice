@@ -46,7 +46,15 @@ describe('découpe', () => {
 
   it('fusionne avec la précédente, sauf la première', () => {
     expect(mergeWithPrevious(all, 'b').map((s) => s.id)).toEqual(['a', 'c'])
-    expect(mergeWithPrevious(all, 'a')).toHaveLength(3)
+    expect(mergeWithPrevious(all, 'a')).toEqual(all)
+  })
+
+  it.each([
+    ['mastered', 'mastered', 'mastered'], ['todo', 'todo', 'todo'], ['learning', 'learning', 'learning'],
+    ['mastered', 'todo', 'learning'], ['todo', 'mastered', 'learning'], ['learning', 'mastered', 'learning'],
+  ] as const)('fusionne %s et %s en %s', (first, second, expected) => {
+    const merged = mergeWithPrevious([{ ...a, status: first }, { ...b, status: second }, c], 'b')
+    expect(merged).toEqual([{ ...a, status: expected }, c])
   })
 })
 

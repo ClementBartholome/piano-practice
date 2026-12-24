@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { newSection, type Piece, type SectionStatus } from './piece'
-import { matchesSearch, needsRefresh, resumeLabel, resumeSection, shelfOf, withStatuses } from './repertoire'
+import { mainAction, matchesSearch, needsRefresh, resumeLabel, resumeSection, shelfOf, withStatuses } from './repertoire'
 import { SectionCoverage } from './sectionCoverage'
 import { describeSections } from './sections'
 
@@ -43,6 +43,11 @@ it('nomme la reprise', () => {
   expect(resumeLabel(piece('ml', 1, 'a'))).toBe('Reprendre à la section B')
 })
 
+it('lance le morceau entier quand il faut le remettre en route', () => {
+  expect(mainAction(piece('mlt', 90, 'b'), now)).toEqual({ label: 'Remise en route', wholePiece: true })
+  expect(mainAction(piece('mlt', 1, 'b'), now)).toEqual({ label: 'Reprendre à la section B', wholePiece: false })
+})
+
 describe('date d’apprentissage', () => {
   it('se pose quand la dernière section est maîtrisée', () => {
     expect(withStatuses(piece('ml', 1), { b: 'mastered' }, now).learnedAt).toBe(now)
@@ -59,7 +64,14 @@ describe('date d’apprentissage', () => {
 
 it.each([
   ['ete', true], ['COMPTINE', true], ['poulain compt', true], ['d’un', true], ['  ', true], ['tine', false], ['été satie', false],
+  ['un autre', true], ["d'un autre", true], ['dun', true],
 ])('recherche « %s » : %s', (query, expected) => expect(matchesSearch(piece('m', 1), query)).toBe(expected))
+
+it.each(["Tifa's Theme", 'Tifa’s Theme'])('recherche sans apostrophe dans « %s »', (title) => {
+  const tifa = { title, source: '' }
+  for (const query of ['tifa', 'tifas', 'tifas theme', "tifa's", 'tifa’s']) expect(matchesSearch(tifa, query)).toBe(true)
+  expect(matchesSearch(tifa, 'tifast')).toBe(false)
+})
 
 describe('SectionCoverage', () => {
   const views = describeSections(piece('mmm', 1).sections, 30)

@@ -45,6 +45,13 @@ export function resumeLabel(piece: Piece): string {
   return `Reprendre à la section ${sectionLetter(piece.sections.indexOf(resumeSection(piece)))}`
 }
 
+/** Ce que lance le gros bouton d'un morceau : la remise en route en entier, ou la reprise d'une section. */
+export function mainAction(piece: Piece, now: number): { label: string; wholePiece: boolean } {
+  return needsRefresh(piece, now)
+    ? { label: 'Remise en route', wholePiece: true }
+    : { label: resumeLabel(piece), wholePiece: false }
+}
+
 /** Change l'avancement, et retient la date à laquelle le morceau a été su en entier pour la première fois. */
 export function withStatuses(
   piece: Piece,
@@ -61,8 +68,12 @@ export function withStatuses(
 const normalize = (text: string) =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
-/** Chaque mot cherché doit commencer un mot du titre ou de l'œuvre, dans n'importe quel ordre. */
+/**
+ * Chaque mot cherché doit commencer un mot du titre ou de l'œuvre, dans n'importe quel ordre.
+ * « Tifa's » compte comme « tifa », « s » et « tifas » : au clavier, on saute souvent l'apostrophe.
+ */
 export function matchesSearch(piece: Pick<Piece, 'title' | 'source'>, query: string): boolean {
-  const words = normalize(`${piece.title} ${piece.source}`).split(' ')
+  const text = `${piece.title} ${piece.source}`
+  const words = `${normalize(text)} ${normalize(text.replace(/['’]/g, ''))}`.split(' ')
   return normalize(query).split(' ').every((part) => words.some((w) => w.startsWith(part)))
 }

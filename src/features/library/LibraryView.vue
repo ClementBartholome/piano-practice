@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { formatAgo } from '../../domain/format'
 import type { Piece } from '../../domain/piece'
 import { startOfWeek, type PracticeSession } from '../../domain/practiceSession'
-import { matchesSearch, resumeLabel, SHELF_LABELS, shelfOf, type Shelf } from '../../domain/repertoire'
+import { mainAction, matchesSearch, SHELF_LABELS, shelfOf, type Shelf } from '../../domain/repertoire'
 import { applyUpdate, canInstall, install, updateReady } from '../../infrastructure/pwa'
 import { pieces, sessions } from '../../infrastructure/storage'
 import AppIcon from '../../ui/AppIcon.vue'
@@ -34,6 +34,7 @@ async function load() {
 }
 
 const current = computed(() => list.value?.[0])
+const main = computed(() => current.value && mainAction(current.value, now))
 // Dans l'adresse, pour retrouver ses résultats en revenant d'une fiche.
 const query = ref(typeof route.query.q === 'string' ? route.query.q : '')
 watch(query, (q) => void router.replace({ query: q ? { q } : {} }))
@@ -63,14 +64,17 @@ const titleSize = computed(() => {
       Une nouvelle version est prête.<button type="button" class="btn" @click="applyUpdate">Mettre à jour</button>
     </p>
     <template v-if="current">
-      <section v-if="!isSearching" class="current" :data-color="current.color">
+      <section v-if="main && !isSearching" class="current" :data-color="current.color">
         <RouterLink :to="{ name: 'piece', params: { id: current.id } }" class="head">
           <p>{{ current.source }}</p>
           <h1 class="title" :class="titleSize">{{ current.title }}</h1>
           <SectionStrip class="overview" :piece="current" letters />
         </RouterLink>
-        <RouterLink :to="{ name: 'practice', params: { id: current.id } }" class="btn solid" @click="enterImmersive">
-          <AppIcon name="play" :size="22" />{{ resumeLabel(current) }}
+        <RouterLink
+          :to="{ name: 'practice', params: { id: current.id }, query: main.wholePiece ? { section: 'toutes' } : {} }"
+          class="btn solid" @click="enterImmersive"
+        >
+          <AppIcon name="play" :size="22" />{{ main.label }}
         </RouterLink>
       </section>
       <div v-if="list.length >= SEARCH_FROM" class="tools">

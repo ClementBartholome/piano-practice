@@ -53,9 +53,16 @@ export function cutAt(sections: readonly Section[], seconds: number, id: string)
   return [...sections, added].sort((a, b) => a.startSec - b.startSec)
 }
 
-/** Rattache une section à la précédente. La première n'en a pas : rien ne change. */
+/**
+ * Rattache une section à la précédente. La première n'en a pas : rien ne change.
+ * Deux avancements différents donnent « en cours » : l'ensemble n'est ni su, ni à commencer.
+ */
 export function mergeWithPrevious(sections: readonly Section[], id: string): Section[] {
-  return sections.filter((s, index) => index === 0 || s.id !== id)
+  const index = sections.findIndex((s) => s.id === id)
+  if (index <= 0) return [...sections]
+  const previous = sections[index - 1]!
+  const status = previous.status === sections[index]!.status ? previous.status : 'learning'
+  return patchSection(sections, previous.id, { status }).filter((s) => s.id !== id)
 }
 
 /** Déplace le début d'une section, sans écraser ses voisines. Le début du morceau est fixe. */

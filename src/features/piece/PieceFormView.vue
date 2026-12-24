@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { formatTime } from '../../domain/format'
 import { newSection, PIECE_COLORS, type Piece, type PieceColor } from '../../domain/piece'
 import type { VideoPlayer } from '../../domain/videoPlayer'
-import { suggestTitle } from '../../domain/videoTitle'
+import { replaceSuggestion, suggestTitle } from '../../domain/videoTitle'
 import { parseYouTubeId } from '../../domain/youtubeUrl'
 import { createId } from '../../infrastructure/createId'
 import { pieces } from '../../infrastructure/storage'
@@ -59,6 +59,7 @@ onMounted(async () => {
 // --- Aperçu : le vrai lecteur confirme que la vidéo est jouable et donne titre et durée.
 let player: VideoPlayer | null = null
 let request = 0
+let suggested = { title: '', source: '' }
 
 watch(videoId, async (id) => {
   const current = ++request
@@ -78,8 +79,9 @@ watch(videoId, async (id) => {
     player = created
     video.value = { channel: created.getChannel(), durationSec: created.getDuration() }
     const suggestion = suggestTitle(created.getTitle())
-    title.value ||= suggestion.title
-    source.value ||= suggestion.source
+    title.value = replaceSuggestion(title.value, suggested.title, suggestion.title)
+    source.value = replaceSuggestion(source.value, suggested.source, suggestion.source)
+    suggested = suggestion
     if (!video.value.durationSec) error.value = 'Cette vidéo est introuvable, privée ou en direct. Essaies-en une autre.'
   } catch (e) {
     if (current === request) error.value = e instanceof Error ? e.message : "L'aperçu ne se charge pas."

@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { capitalize, formatAgo, formatDuration, formatMonth, formatTime, plural } from '../../domain/format'
 import { STATUS_LABELS, type Piece } from '../../domain/piece'
 import { totalSec, totalTurns, type PracticeSession } from '../../domain/practiceSession'
-import { needsRefresh, resumeLabel } from '../../domain/repertoire'
+import { mainAction, resumeLabel } from '../../domain/repertoire'
 import { describeSections, patchSection, type SectionView } from '../../domain/sections'
 import { pieces, sessions } from '../../infrastructure/storage'
 import AppIcon from '../../ui/AppIcon.vue'
@@ -24,8 +24,7 @@ onMounted(async () => {
 
 const views = computed(() => (piece.value ? describeSections(piece.value.sections, piece.value.durationSec) : []))
 const now = Date.now()
-/** Vieux morceau : on propose d'abord de le rejouer en entier pour voir ce qui tient. */
-const refresh = computed(() => piece.value !== null && needsRefresh(piece.value, now))
+const main = computed(() => piece.value && mainAction(piece.value, now))
 const practice = computed(() =>
   history.value.length
     ? `${capitalize(formatDuration(totalSec(history.value)))} de pratique en ${plural(history.value.length, 'séance')}`
@@ -96,15 +95,15 @@ async function saveName() {
     </ul>
     <p v-if="views.length === 1" class="tip">Découpe la vidéo en sections pour les travailler une par une.</p>
 
-    <div v-if="refresh" class="actions">
+    <div v-if="main?.wholePiece" class="actions">
       <p>Rejoue-le en entier, puis note ce qui tient encore.</p>
       <RouterLink :to="practiceLink()" class="btn outline" @click="enterImmersive">{{ resumeLabel(piece) }}</RouterLink>
-      <RouterLink :to="practiceLink({ section: 'toutes' })" class="btn solid" @click="enterImmersive"><AppIcon name="play" :size="22" />Remise en route</RouterLink>
+      <RouterLink :to="practiceLink({ section: 'toutes' })" class="btn solid" @click="enterImmersive"><AppIcon name="play" :size="22" />{{ main.label }}</RouterLink>
     </div>
     <div v-else class="actions">
       <RouterLink v-if="views.length > 1" :to="practiceLink({ section: 'toutes' })" class="btn outline" @click="enterImmersive">Jouer le morceau en entier</RouterLink>
       <RouterLink v-else :to="practiceLink({ mode: 'decouper' })" class="btn outline" @click="enterImmersive"><AppIcon name="cut" />Découper en sections</RouterLink>
-      <RouterLink :to="practiceLink()" class="btn solid" @click="enterImmersive"><AppIcon name="play" :size="22" />{{ resumeLabel(piece) }}</RouterLink>
+      <RouterLink :to="practiceLink()" class="btn solid" @click="enterImmersive"><AppIcon name="play" :size="22" />{{ main?.label }}</RouterLink>
     </div>
 
     <dialog ref="renameDialog" aria-labelledby="rename-title">
