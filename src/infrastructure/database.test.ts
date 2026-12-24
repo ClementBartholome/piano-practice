@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { PieceRepository, SessionRepository } from '../domain/repositories'
-import { createPieceRepository, createSessionRepository, PracticeDatabase } from './database'
+import { createBackupRepository, createPieceRepository, createSessionRepository, PracticeDatabase } from './database'
 import { convertPrototypeSections } from './starterPieces'
 
 describe('stockage', () => {
@@ -36,6 +36,27 @@ describe('stockage', () => {
     await pieces.remove(first!.id)
     expect(await pieces.get(first!.id)).toBeUndefined()
     expect((await sessions.listSince(0)).map((s) => s.id)).toEqual(['2'])
+  })
+
+  it('restaure une sauvegarde à la place des données présentes', async () => {
+    const backups = createBackupRepository(db)
+    const [first, second] = await pieces.list()
+    await sessions.save({ id: '1', pieceId: first!.id, startedAt: 5, activeSec: 1, turns: {} })
+    const saved = await backups.export()
+    await pieces.remove(first!.id)
+    await pieces.save({ ...second!, title: 'Modifié' })
+    await backups.restore(saved)
+    const restored = await backups.export()
+    expect(restored.pieces).toEqual(saved.pieces)
+    expect(restored.sessions).toEqual(saved.sessions)
+  })
+
+  it('garde les données présentes si la restauration échoue', async () => {
+    const backups = createBackupRepository(db)
+    const before = await backups.export()
+    const twice = [before.pieces[0]!, before.pieces[0]!]
+    await expect(backups.restore({ ...before, pieces: twice })).rejects.toThrow()
+    expect((await backups.export()).pieces).toEqual(before.pieces)
   })
 })
 

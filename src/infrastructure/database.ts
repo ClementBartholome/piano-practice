@@ -1,7 +1,8 @@
 import Dexie, { type Table } from 'dexie'
+import { createBackup } from '../domain/backup'
 import type { Piece } from '../domain/piece'
 import type { PracticeSession } from '../domain/practiceSession'
-import type { PieceRepository, SessionRepository } from '../domain/repositories'
+import type { BackupRepository, PieceRepository, SessionRepository } from '../domain/repositories'
 import { starterPieces } from './starterPieces'
 
 export class PracticeDatabase extends Dexie {
@@ -37,5 +38,21 @@ export function createSessionRepository(db: PracticeDatabase): SessionRepository
     save: async (session) => void (await db.sessions.put(session)),
     listByPiece: (pieceId) => db.sessions.where('pieceId').equals(pieceId).toArray(),
     listSince: (timestamp) => db.sessions.where('startedAt').aboveOrEqual(timestamp).toArray(),
+  }
+}
+
+export function createBackupRepository(db: PracticeDatabase): BackupRepository {
+  return {
+    export: () =>
+      db.transaction('r', db.pieces, db.sessions, async () =>
+        createBackup(await db.pieces.toArray(), await db.sessions.toArray(), Date.now()),
+      ),
+    restore: ({ pieces, sessions }) =>
+      db.transaction('rw', db.pieces, db.sessions, async () => {
+        await db.pieces.clear()
+        await db.sessions.clear()
+        await db.pieces.bulkAdd(pieces)
+        await db.sessions.bulkAdd(sessions)
+      }),
   }
 }

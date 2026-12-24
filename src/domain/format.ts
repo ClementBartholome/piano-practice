@@ -14,8 +14,25 @@ export function formatDuration(seconds: number): string {
   return `${Math.floor(minutes / 60)} h${rest ? ` ${String(rest).padStart(2, '0')}` : ''}`
 }
 
-export function plural(count: number, noun: string): string {
-  return `${count} ${noun}${count > 1 ? 's' : ''}`
+/** Écart en jours de calendrier : « aujourd'hui », « hier », « il y a 3 mois ». */
+export function formatAgo(timestamp: number, now: number): string {
+  const days = daysBetween(timestamp, now)
+  if (days <= 0) return "aujourd'hui"
+  if (days === 1) return 'hier'
+  if (days < 14) return `il y a ${days} jours`
+  if (days < 60) return `il y a ${Math.floor(days / 7)} semaines`
+  if (days < 365) return `il y a ${Math.floor(days / 30.5)} mois`
+  return `il y a ${plural(Math.floor(days / 365), 'an')}`
+}
+
+export function daysBetween(from: number, to: number): number {
+  // Midi : un changement d'heure ne décale pas le compte.
+  const noon = (timestamp: number) => new Date(timestamp).setHours(12, 0, 0, 0)
+  return Math.round((noon(to) - noon(from)) / 86_400_000)
+}
+
+export function plural(count: number, noun: string, pluralForm = `${noun}s`): string {
+  return `${count} ${count > 1 ? pluralForm : noun}`
 }
 
 export function capitalize(text: string): string {

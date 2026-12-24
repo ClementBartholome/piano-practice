@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDuration, formatTime } from './format'
+import { formatAgo, formatDuration, formatTime } from './format'
 import { progressiveRate } from './playbackRate'
 import { PracticeClock } from './practiceClock'
 import { secondsByWeekday, startOfWeek, totalTurns } from './practiceSession'
@@ -96,3 +96,12 @@ it.each([
   ['Clair de lune (Synthesia)', 'Clair de lune', ''],
   ['Piano Tutorial', 'Piano Tutorial', ''],
 ])('propose un titre pour « %s »', (video, title, source) => expect(suggestTitle(video)).toEqual({ title, source }))
+
+describe('formatAgo', () => {
+  const now = new Date(2026, 5, 15, 0, 30).getTime()
+  const at = (daysAgo: number, hour = 23) => new Date(2026, 5, 15 - daysAgo, hour).getTime()
+  it.each([
+    [0, "aujourd'hui"], [1, 'hier'], [13, 'il y a 13 jours'], [14, 'il y a 2 semaines'], [59, 'il y a 8 semaines'],
+    [61, 'il y a 2 mois'], [364, 'il y a 11 mois'], [365, 'il y a 1 an'], [800, 'il y a 2 ans'],
+  ])('%s jours : %s', (days, expected) => expect(formatAgo(at(days), now)).toBe(expected))
+})

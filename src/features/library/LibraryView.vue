@@ -7,19 +7,22 @@ import { pieces, sessions } from '../../infrastructure/storage'
 import AppIcon from '../../ui/AppIcon.vue'
 import SectionStrip from '../../ui/SectionStrip.vue'
 import { enterImmersive } from '../practice/immersive'
+import BackupPanel from './BackupPanel.vue'
 import WeekChart from './WeekChart.vue'
 
 const list = shallowRef<Piece[] | null>(null)
 const week = shallowRef<PracticeSession[]>([])
 
-onMounted(async () => {
+onMounted(load)
+
+async function load() {
   const [allPieces, weekSessions] = await Promise.all([
     pieces.list(),
     sessions.listSince(startOfWeek(new Date()).getTime()),
   ])
   week.value = weekSessions
   list.value = allPieces
-})
+}
 
 const current = computed(() => list.value?.[0])
 const others = computed(() => list.value?.slice(1) ?? [])
@@ -68,6 +71,7 @@ const titleSize = computed(() => {
       <RouterLink :to="{ name: 'add' }" class="btn" :class="{ solid: !current }">
         <AppIcon name="plus" />Ajouter un morceau
       </RouterLink>
+      <BackupPanel :piece-count="list.length" @restored="load" />
     </section>
   </main>
 </template>
