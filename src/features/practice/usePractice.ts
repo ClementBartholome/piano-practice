@@ -277,7 +277,10 @@ export function usePractice(initial: Piece, options: PracticeOptions, container:
   function selectNeighbour(offset: 1 | -1) {
     const from = active.value?.index ?? sectionAt(sections.value, currentSec.value)?.index ?? 0
     const next = sections.value[from + offset]
-    if (next) select(next.id)
+    if (!next) return
+    // Dans la découpe, rien ne tourne en boucle : on va à la section, comme en la touchant dans la frise.
+    if (mode.value === 'cut') editAt(next.id, next.startSec)
+    else select(next.id)
   }
 
   const handlers: Record<PlayerCommand, () => void> = {
