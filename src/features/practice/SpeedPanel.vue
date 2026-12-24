@@ -2,13 +2,21 @@
 import { computed } from 'vue'
 import { formatRate, TARGET_RATE, TURNS_PER_STEP } from '../../domain/playbackRate'
 
-const props = defineProps<{ rates: number[]; rate: number; progressive: boolean; sectionLabel: string | null }>()
+const props = defineProps<{
+  rates: number[]
+  rate: number
+  progressive: boolean
+  /** `null` : le morceau se joue en entier, sans boucle. */
+  loopLabel: string | null
+  isChained: boolean
+}>()
 const emit = defineEmits<{ change: [patch: { rate?: number; progressive?: boolean }]; close: [] }>()
 
 const choices = computed(() => props.rates.filter((r) => r >= 0.5 && r <= 1.25))
 const help = computed(() => {
-  if (!props.sectionLabel) return 'Pour tout le morceau.'
-  if (!props.progressive) return `Mémorisée pour ${props.sectionLabel}.`
+  if (!props.loopLabel) return 'Pour tout le morceau.'
+  if (props.isChained) return `Pour ${props.loopLabel}. Chaque section garde sa propre vitesse.`
+  if (!props.progressive) return `Mémorisée pour ${props.loopLabel}.`
   if (props.rate >= TARGET_RATE) return `Choisis une vitesse sous ${formatRate(TARGET_RATE)} pour accélérer.`
   return `Départ à ${formatRate(props.rate)}, puis un cran de plus tous les ${TURNS_PER_STEP} tours, jusqu'à ${formatRate(TARGET_RATE)}.`
 })
@@ -24,7 +32,7 @@ const help = computed(() => {
       >{{ formatRate(r) }}</button>
     </div>
     <button
-      v-if="sectionLabel" type="button" role="switch" class="switch" :aria-checked="progressive"
+      v-if="loopLabel && !isChained" type="button" role="switch" class="switch" :aria-checked="progressive"
       @click="emit('change', { progressive: !progressive })"
     >Progressive<span class="track" aria-hidden="true" /></button>
     <p>{{ help }}</p>

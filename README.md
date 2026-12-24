@@ -31,6 +31,7 @@ Chaque push sur `main` lance les tests et déploie sur GitHub Pages.
 - **Supprimer une section** : sa durée rejoint la section précédente ou, pour la première, la suivante. La voisine garde son nom et sa vitesse. Deux avancements identiques sont gardés, deux avancements différents donnent « en cours ». La fiche demande confirmation ; la découpe non, car « Annuler » y existe.
 - **Annuler dans la découpe** : revient sur les coupes, suppressions et retouches, pas sur les noms. L'historique s'efface en quittant la découpe.
 - **Élan** : la boucle reprend quelques secondes avant la section, pour se replacer dans le tempo.
+- **Enchaînement** : « + C » ajoute à la boucle la section qui la suit. L'enchaînement prend la vitesse de sa section la plus lente ; la changer ne vaut que pour lui. Un tour compte pour chacune de ses sections. Il n'est pas enregistré : toucher une de ses sections, passer à la précédente ou à la suivante, ou ouvrir la découpe y met fin.
 - **Vitesse progressive** : un cran de plus tous les 3 tours, jusqu'à 1×.
 - **Temps de pratique** : la lecture, plus les pauses de moins de 2 minutes.
 - **Commandes** : boutons et clavier émettent des `PlayerCommand`. L'entrée MIDI (lot 2) émettra les mêmes.
@@ -46,7 +47,7 @@ Chaque push sur `main` lance les tests et déploie sur GitHub Pages.
 
 ## Raccourcis clavier
 
-Espace : lecture / pause · ← → : reculer, avancer de 5 s · ↑ ↓ : section précédente, suivante · R : rejouer
+Espace : lecture / pause · ← → : reculer, avancer de 5 s · ↑ ↓ : section précédente, suivante · R : rejouer · + : ajouter la section suivante à la boucle
 
 ## Suite
 

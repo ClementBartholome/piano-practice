@@ -8,6 +8,7 @@ const KEYS: Record<string, PlayerCommand> = {
   ArrowUp: 'previousSection',
   ArrowDown: 'nextSection',
   r: 'replaySection',
+  '+': 'extendLoop',
 }
 
 /** Raccourcis sur PC. Même principe que la future entrée MIDI. */

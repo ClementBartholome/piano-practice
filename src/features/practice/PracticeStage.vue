@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import type { Piece, SectionStatus } from '../../domain/piece'
 import type { PlayerCommand } from '../../domain/playerCommand'
+import { loopLabel } from '../../domain/sectionLoop'
 import CutBar from './CutBar.vue'
 import CutPanel from './CutPanel.vue'
 import { enterImmersive, leaveImmersive } from './immersive'
@@ -19,8 +20,8 @@ const router = useRouter()
 const container = ref<HTMLElement | null>(null)
 
 const {
-  active, canCut, canUndo, currentSec, durationSec, error, isPlaying, isReady, mode, piece, playedIds, rate, rates,
-  sections, sessionSec, sessionTurns, wholeRate,
+  active, canCut, canUndo, currentSec, durationSec, error, isChained, isPlaying, isReady, looped, mode, nextToLoop, piece,
+  playedIds, rate, rates, sections, sessionSec, sessionTurns, wholeRate,
   cut, dispatch, editAt, nudge, removeActive, rename, saveSession, select, setLeadIn, setMode,
   setSpeed, setStatuses, undo,
 } = usePractice(props.initial, props.options, container)
@@ -83,20 +84,21 @@ async function saveSummary(statuses: Record<string, SectionStatus>) {
 
       <div v-if="mode === 'play'" class="side play">
         <SectionRoll
-          :sections="sections" :active-id="active?.id ?? null" :current-sec="currentSec"
+          :sections="sections" :loop-ids="looped.map((s) => s.id)" :current-sec="currentSec"
           :lead-in-sec="piece.leadInSec" :disabled="!isReady" @select="onSelect"
         />
         <PlayControls
           :is-playing="isPlaying" :is-ready="isReady" :rate="rate" :has-active="active !== null"
-          :progressive="active?.progressive ?? false"
+          :progressive="!isChained && (active?.progressive ?? false)"
+          :can-extend="sections.length > 1" :next-letter="nextToLoop?.letter ?? null"
           @command="onCommand" @mode="setMode" @finish="finish"
         />
       </div>
 
       <SpeedPanel
         v-else-if="mode === 'speed'" class="side"
-        :rates="rates" :rate="active?.rate ?? wholeRate" :progressive="active?.progressive ?? false"
-        :section-label="active?.label ?? null" @change="setSpeed" @close="setMode('play')"
+        :rates="rates" :rate="isChained ? rate : (active?.rate ?? wholeRate)" :progressive="active?.progressive ?? false"
+        :loop-label="loopLabel(looped)" :is-chained="isChained" @change="setSpeed" @close="setMode('play')"
       />
 
       <template v-else-if="mode === 'cut'">

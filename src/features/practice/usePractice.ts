@@ -8,6 +8,7 @@ import { PracticeClock } from '../../domain/practiceClock'
 import type { PracticeSession } from '../../domain/practiceSession'
 import { withStatuses } from '../../domain/repertoire'
 import { SectionCoverage } from '../../domain/sectionCoverage'
+import { addTurn, loopedSections, rangeOf, slowestRate } from '../../domain/sectionLoop'
 import {
   absorberOf,
   canCutAt,
@@ -58,6 +59,10 @@ export function usePractice(initial: Piece, options: PracticeOptions, container:
   /** Tours enchaînés depuis le choix de la section : c'est eux qui font monter la vitesse. */
   const streak = ref(0)
   const wholeRate = ref(1)
+  /** Nombre de sections enchaînées à partir de la section active. Le temps de la séance seulement. */
+  const loopCount = ref(1)
+  /** Vitesse réglée pour l'enchaînement en cours. `null` : celle de sa section la plus lente. */
+  const chainRate = ref<number | null>(null)
 
   const clock = new PracticeClock()
   const session: PracticeSession = {
@@ -77,12 +82,20 @@ export function usePractice(initial: Piece, options: PracticeOptions, container:
   const durationSec = computed(() => piece.value.durationSec)
   const sections = computed(() => describeSections(piece.value.sections, durationSec.value))
   const active = computed(() => sections.value.find((s) => s.id === activeId.value) ?? null)
+  const looped = computed(() => loopedSections(sections.value, activeId.value, loopCount.value))
+  const isChained = computed(() => looped.value.length > 1)
+  /** Section qui suit la boucle, donc celle qu'on peut y ajouter. */
+  const nextToLoop = computed(() => {
+    const last = looped.value.at(-1)
+    return (last && sections.value[last.index + 1]) ?? null
+  })
   const isPlaying = computed(() => state.value === 'playing' || state.value === 'buffering')
   const isReady = computed(() => player.value !== null)
   const canCut = computed(() => canCutAt(piece.value.sections, durationSec.value, currentSec.value))
   const rate = computed(() => {
     const section = active.value
     if (!section) return wholeRate.value
+    if (isChained.value) return chainRate.value ?? slowestRate(looped.value)
     return section.progressive
       ? progressiveRate(section.rate, streak.value, rates.value)
       : section.rate
@@ -163,12 +176,12 @@ export function usePractice(initial: Piece, options: PracticeOptions, container:
   }
 
   function onTurn() {
-    const id = activeId.value
-    if (!id) return
+    if (looped.value.length === 0) return
     streak.value++
-    session.turns = { ...session.turns, [id]: (session.turns[id] ?? 0) + 1 }
+    session.turns = addTurn(session.turns, looped.value)
     sessionTurns.value = session.turns
-    if (active.value?.status === 'todo') setStatuses({ [id]: 'learning' })
+    const untouched = looped.value.filter((s) => s.status === 'todo')
+    if (untouched.length > 0) setStatuses(Object.fromEntries(untouched.map((s) => [s.id, 'learning'])))
     sync()
   }
 
@@ -178,15 +191,11 @@ export function usePractice(initial: Piece, options: PracticeOptions, container:
     }
   }
 
-  /** Reporte la section, l'élan et la vitesse choisis sur le lecteur. */
+  /** Reporte la boucle, l'élan et la vitesse choisis sur le lecteur. */
   function sync() {
     if (!loop) return
-    const section = mode.value === 'cut' ? null : active.value
     loop.leadInSec = piece.value.leadInSec
-    loop.range = section && {
-      startSec: section.startSec,
-      endSec: Math.min(section.endSec, durationSec.value - END_MARGIN_SEC),
-    }
+    loop.range = mode.value === 'cut' ? null : rangeOf(looped.value, durationSec.value - END_MARGIN_SEC)
     player.value?.setRate(mode.value === 'cut' ? 1 : rate.value)
   }
 
@@ -237,13 +246,32 @@ export function usePractice(initial: Piece, options: PracticeOptions, container:
     if (started) player.value?.seekTo(target)
   }
 
-  /** Choisit une section et la lance. Choisir la section active quitte la boucle. */
+  /** Choisit une section et la lance, seule. Choisir celle qui tourne déjà seule quitte la boucle. */
   function select(id: string) {
-    activeId.value = activeId.value === id ? null : id
+    const quits = activeId.value === id && !isChained.value
+    unchain()
+    activeId.value = quits ? null : id
     streak.value = 0
     sync()
     if (!activeId.value) return
     replay()
+  }
+
+  function extendLoop() {
+    // La découpe porte sur une seule section, et n'a pas de boucle.
+    if (mode.value === 'cut' || !nextToLoop.value) return
+    loopCount.value = looped.value.length + 1
+    streak.value = 0
+    sync()
+    replay()
+  }
+
+  /** Ne garde que la première section de l'enchaînement, avec sa propre vitesse. */
+  function unchain() {
+    if (loopCount.value === 1) return
+    loopCount.value = 1
+    chainRate.value = null
+    streak.value = 0
   }
 
   function selectNeighbour(offset: 1 | -1) {
@@ -259,6 +287,7 @@ export function usePractice(initial: Piece, options: PracticeOptions, container:
     replaySection: replay,
     nextSection: () => selectNeighbour(1),
     previousSection: () => selectNeighbour(-1),
+    extendLoop,
   }
 
   function dispatch(command: PlayerCommand) {
@@ -268,6 +297,7 @@ export function usePractice(initial: Piece, options: PracticeOptions, container:
   function setMode(next: PracticeMode) {
     const previous = mode.value
     mode.value = next
+    if (next === 'cut') unchain()
     sync()
     if (previous === 'cut') cutSteps.value = []
     if (next === 'summary') {
@@ -285,7 +315,8 @@ export function usePractice(initial: Piece, options: PracticeOptions, container:
 
   function setSpeed(patch: { rate?: number; progressive?: boolean }) {
     streak.value = 0
-    if (active.value) setSections(patchSection(piece.value.sections, active.value.id, patch))
+    if (isChained.value) chainRate.value = patch.rate ?? chainRate.value
+    else if (active.value) setSections(patchSection(piece.value.sections, active.value.id, patch))
     else if (patch.rate) wholeRate.value = patch.rate
     sync()
   }
@@ -357,8 +388,8 @@ export function usePractice(initial: Piece, options: PracticeOptions, container:
   }
 
   return {
-    active, canCut, canUndo, currentSec, durationSec, error, isPlaying, isReady, mode, piece, playedIds, rate, rates,
-    sections, sessionSec, sessionTurns, wholeRate,
+    active, canCut, canUndo, currentSec, durationSec, error, isChained, isPlaying, isReady, looped, mode, nextToLoop, piece,
+    playedIds, rate, rates, sections, sessionSec, sessionTurns, wholeRate,
     cut, dispatch, editAt, nudge, removeActive, rename, saveSession, select, setLeadIn, setMode,
     setSpeed, setStatuses, undo,
   }

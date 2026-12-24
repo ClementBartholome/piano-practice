@@ -5,7 +5,8 @@ import { sectionAt, type SectionView } from '../../domain/sections'
 
 const props = defineProps<{
   sections: SectionView[]
-  activeId: string | null
+  /** Sections en boucle, dans l'ordre. Vide : le morceau se joue en entier. */
+  loopIds: string[]
   currentSec: number
   leadInSec: number
   disabled: boolean
@@ -18,32 +19,43 @@ const cursor = computed(() => {
   const s = playing.value
   return s ? `${Math.min(100, ((props.currentSec - s.startSec) / lengthOf(s)) * 100)}%` : '0%'
 })
-/** L'élan se dessine à la fin de la section qui précède celle en boucle. */
+/** L'élan se dessine à la fin de la section qui précède la boucle. */
 const leadIn = computed(() => {
-  const index = props.sections.findIndex((s) => s.id === props.activeId)
+  const index = props.sections.findIndex((s) => s.id === props.loopIds[0])
   const before = props.sections[index - 1]
   if (!before || props.leadInSec === 0) return null
   return { id: before.id, height: `${Math.min(100, (props.leadInSec / lengthOf(before)) * 100)}%` }
 })
 
-// --- Garder la section utile à l'écran quand la frise dépasse
+// --- Garder la boucle, ou à défaut la section jouée, à l'écran quand la frise dépasse
 /** De quoi deviner la section voisine, et voir la fin de l'élan. */
 const PEEK_PX = 24
 const roll = ref<HTMLElement | null>(null)
-const followedId = computed(() => props.activeId ?? playing.value?.id)
+/** Section jouée, sauf si une boucle tourne et qu'elle n'en fait pas partie : pendant l'élan, par exemple. */
+const followedId = computed(() => {
+  const playedId = playing.value?.id
+  return playedId && props.loopIds.includes(playedId) ? playedId : (props.loopIds[0] ?? playedId)
+})
 
 function reveal(behavior: ScrollBehavior) {
   const nav = roll.value
-  const block = nav?.children[props.sections.findIndex((s) => s.id === followedId.value)] as HTMLElement | undefined
-  if (!nav || !block) return
+  if (!nav) return
+  const blockOf = (id?: string) =>
+    nav.children[props.sections.findIndex((s) => s.id === id)] as HTMLElement | undefined
+  const followed = blockOf(followedId.value)
+  if (!followed) return
+  let first = blockOf(props.loopIds[0]) ?? followed
+  let last = blockOf(props.loopIds.at(-1)) ?? followed
+  // Boucle plus haute que l'écran : on suit la section jouée.
+  if (last.offsetTop + last.offsetHeight - first.offsetTop + 2 * PEEK_PX > nav.clientHeight) first = last = followed
   // Pas de scrollIntoView : il ferait aussi défiler la page.
-  const top = block.offsetTop - nav.offsetTop - PEEK_PX
-  const bottom = top + block.offsetHeight + 2 * PEEK_PX - nav.clientHeight
+  const top = first.offsetTop - nav.offsetTop - PEEK_PX
+  const bottom = last.offsetTop + last.offsetHeight - nav.offsetTop + PEEK_PX - nav.clientHeight
   if (nav.scrollTop > top) nav.scrollTo({ top, behavior })
   else if (nav.scrollTop < bottom) nav.scrollTo({ top: bottom, behavior })
 }
 
-watch(followedId, () => reveal('smooth'), { flush: 'post' })
+watch([() => props.loopIds.join(), followedId], () => reveal('smooth'), { flush: 'post' })
 // L'entrée en plein écran change la hauteur après le montage. Au départ, l'observateur se déclenche aussi.
 const resize = new ResizeObserver(() => reveal('instant'))
 onMounted(() => resize.observe(roll.value!))
@@ -53,9 +65,10 @@ onBeforeUnmount(() => resize.disconnect())
 <template>
   <nav ref="roll" class="roll" aria-label="Sections">
     <button
-      v-for="s in sections" :key="s.id" type="button" class="block" :class="{ active: s.id === activeId }"
-      :style="{ flexGrow: lengthOf(s) }" :disabled="disabled" :aria-pressed="s.id === activeId"
-      :aria-label="`${s.label}, ${STATUS_LABELS[s.status].toLowerCase()}${s.id === activeId ? ', en boucle' : ''}`"
+      v-for="s in sections" :key="s.id" type="button" class="block"
+      :class="{ active: loopIds.includes(s.id), first: s.id === loopIds[0], last: s.id === loopIds.at(-1) }"
+      :style="{ flexGrow: lengthOf(s) }" :disabled="disabled" :aria-pressed="loopIds.includes(s.id)"
+      :aria-label="`${s.label}, ${STATUS_LABELS[s.status].toLowerCase()}${loopIds.includes(s.id) ? ', en boucle' : ''}`"
       @click="emit('select', s.id)"
     >
       <span v-if="leadIn?.id === s.id" class="lead" :style="{ height: leadIn.height }" />
@@ -72,11 +85,16 @@ onBeforeUnmount(() => resize.disconnect())
   border-radius: 4px; background: var(--roll); color: var(--light); font-size: 19px; font-weight: 600;
 }
 .block:focus-visible { outline-offset: -3px; }
+/* Les sections enchaînées se touchent : une seule boucle, donc un seul bloc. */
+.active { border-radius: 0; background: var(--piece); color: var(--ink); font-size: 24px; font-weight: 750; }
+.active:not(.first) { margin-top: -3px; }
 /* Assez haut pour que les barres de reprise encadrent la lettre sans la toucher. */
-.active { flex-basis: 60px; background: var(--piece); color: var(--ink); font-size: 24px; font-weight: 750; }
+.first, .last { flex-basis: 60px; }
+.first { border-top-left-radius: 4px; border-top-right-radius: 4px; }
+.last { border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; }
 
 /* Barres de reprise, comme sur une partition : trait épais, trait fin, deux points. */
-.active::before, .active::after {
+.first::before, .last::after {
   content: ''; position: absolute; left: 0; right: 0; height: 12px;
   background:
     linear-gradient(var(--ink) 0 0) 0 0 / 100% 4px,
@@ -85,8 +103,8 @@ onBeforeUnmount(() => resize.disconnect())
     radial-gradient(circle, var(--ink) 1.7px, transparent 2px) calc(50% + 7px) 8px / 4px 4px;
   background-repeat: no-repeat;
 }
-.active::before { top: 0; }
-.active::after { bottom: 0; transform: scaleY(-1); }
+.first::before { top: 0; }
+.last::after { bottom: 0; transform: scaleY(-1); }
 .lead {
   position: absolute; left: 0; right: 0; bottom: 0; min-height: 8px;
   background: repeating-linear-gradient(135deg, var(--piece) 0 3px, transparent 3px 7px);

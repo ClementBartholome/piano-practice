@@ -9,3 +9,5 @@ export type PlayerCommand =
   | 'replaySection'
   | 'nextSection'
   | 'previousSection'
+  /** Ajoute à la boucle la section qui la suit. */
+  | 'extendLoop'
