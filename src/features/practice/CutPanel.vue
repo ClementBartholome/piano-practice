@@ -38,7 +38,7 @@ const bounds = computed(() => [
     </div>
     <div class="more">
       <button v-if="previousLetter" type="button" class="merge" @click="emit('merge')">Fusionner avec {{ previousLetter }}</button>
-      <label class="lead">Élan
+      <label class="lead">Élan du morceau
         <select :value="leadInSec" @change="emit('leadIn', Number(($event.target as HTMLSelectElement).value))">
           <option v-for="s in LEAD_INS" :key="s" :value="s">{{ s === 0 ? 'aucun' : `${s} s` }}</option>
         </select>
@@ -59,9 +59,9 @@ input:focus { outline: none; border-color: var(--piece); }
 .label, .lead { font-size: 16px; color: var(--light-muted); }
 output { text-align: center; font-size: 22px; font-weight: 650; }
 .more { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.merge { min-height: 44px; color: var(--piece); font-size: 16px; font-weight: 600; }
-.lead { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-select { height: 44px; padding: 0 8px; border: 0; border-radius: 10px; background: var(--key); color: var(--light); font-weight: 600; }
+.merge { min-height: 44px; color: var(--piece); font-size: 16px; line-height: 20px; font-weight: 600; text-align: left; text-wrap: balance; }
+.lead { display: flex; align-items: center; gap: 8px; margin-left: auto; line-height: 20px; }
+select { flex: none; height: 44px; padding: 0 8px; border: 0; border-radius: 10px; background: var(--key); color: var(--light); font-weight: 600; }
 @media (max-height: 380px) {
   .cut-panel { gap: 6px; padding-block: 6px; }
   .badge, input { height: 42px; } .bound .key { height: 44px; }

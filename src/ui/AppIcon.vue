@@ -3,6 +3,7 @@ const PATHS = {
   play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
   pause: '<path d="M8 4v16M16 4v16" stroke-width="5" stroke-linecap="butt"/>',
   replay: '<path d="M5 12a7.3 7.3 0 1 0 2.3-5.3L4.3 9.5M4.3 4.3v5.2h5.2"/>',
+  undo: '<path d="M9 14.500l-5-5 5-5M4 9.500h10.500a5 5 0 0 1 0 10H11"/>',
   cut: '<circle cx="6" cy="6" r="2.7"/><circle cx="6" cy="18" r="2.7"/><path d="M8.3 7.6 20 17M8.3 16.4 20 7"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',

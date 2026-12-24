@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { STATUS_LABELS } from '../../domain/piece'
 import { sectionAt, type SectionView } from '../../domain/sections'
 
@@ -25,10 +25,33 @@ const leadIn = computed(() => {
   if (!before || props.leadInSec === 0) return null
   return { id: before.id, height: `${Math.min(100, (props.leadInSec / lengthOf(before)) * 100)}%` }
 })
+
+// --- Garder la section utile à l'écran quand la frise dépasse
+/** De quoi deviner la section voisine, et voir la fin de l'élan. */
+const PEEK_PX = 24
+const roll = ref<HTMLElement | null>(null)
+const followedId = computed(() => props.activeId ?? playing.value?.id)
+
+function reveal(behavior: ScrollBehavior) {
+  const nav = roll.value
+  const block = nav?.children[props.sections.findIndex((s) => s.id === followedId.value)] as HTMLElement | undefined
+  if (!nav || !block) return
+  // Pas de scrollIntoView : il ferait aussi défiler la page.
+  const top = block.offsetTop - nav.offsetTop - PEEK_PX
+  const bottom = top + block.offsetHeight + 2 * PEEK_PX - nav.clientHeight
+  if (nav.scrollTop > top) nav.scrollTo({ top, behavior })
+  else if (nav.scrollTop < bottom) nav.scrollTo({ top: bottom, behavior })
+}
+
+watch(followedId, () => reveal('smooth'), { flush: 'post' })
+// L'entrée en plein écran change la hauteur après le montage. Au départ, l'observateur se déclenche aussi.
+const resize = new ResizeObserver(() => reveal('instant'))
+onMounted(() => resize.observe(roll.value!))
+onBeforeUnmount(() => resize.disconnect())
 </script>
 
 <template>
-  <nav class="roll" aria-label="Sections">
+  <nav ref="roll" class="roll" aria-label="Sections">
     <button
       v-for="s in sections" :key="s.id" type="button" class="block" :class="{ active: s.id === activeId }"
       :style="{ flexGrow: lengthOf(s) }" :disabled="disabled" :aria-pressed="s.id === activeId"
@@ -49,7 +72,8 @@ const leadIn = computed(() => {
   border-radius: 4px; background: var(--roll); color: var(--light); font-size: 19px; font-weight: 600;
 }
 .block:focus-visible { outline-offset: -3px; }
-.active { background: var(--piece); color: var(--ink); font-size: 24px; font-weight: 750; }
+/* Assez haut pour que les barres de reprise encadrent la lettre sans la toucher. */
+.active { flex-basis: 60px; background: var(--piece); color: var(--ink); font-size: 24px; font-weight: 750; }
 
 /* Barres de reprise, comme sur une partition : trait épais, trait fin, deux points. */
 .active::before, .active::after {
@@ -68,4 +92,6 @@ const leadIn = computed(() => {
   background: repeating-linear-gradient(135deg, var(--piece) 0 3px, transparent 3px 7px);
 }
 .cursor { position: absolute; left: 0; right: 0; height: 3px; margin-top: -1px; background: #fff; box-shadow: 0 0 0 1px rgb(20 22 27 / 0.5); z-index: 1; }
+/* Le contour clair le détache des barres de reprise et de la lettre. */
+.active .cursor { background: var(--ink); box-shadow: 0 0 0 1.5px var(--light); }
 </style>

@@ -1,4 +1,5 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from 'vue'
+import { restoreCut, type CutStep } from '../../domain/cutHistory'
 import { LoopController } from '../../domain/loopController'
 import type { Piece, Section, SectionStatus } from '../../domain/piece'
 import { progressiveRate } from '../../domain/playbackRate'
@@ -267,6 +268,7 @@ export function usePractice(initial: Piece, options: PracticeOptions, container:
     const previous = mode.value
     mode.value = next
     sync()
+    if (previous === 'cut') cutSteps.value = []
     if (next === 'summary') {
       player.value?.pause()
       playedIds.value = coverage.playedIds(sections.value)
@@ -289,6 +291,24 @@ export function usePractice(initial: Piece, options: PracticeOptions, container:
 
   // --- Découpe
 
+  /** Le temps de la découpe seulement : chaque étape garde l'état d'avant la modification. */
+  const cutSteps = shallowRef<readonly CutStep[]>([])
+  const canUndo = computed(() => cutSteps.value.length > 0)
+
+  function changeCut(next: Section[], nextActiveId: string | null) {
+    cutSteps.value = [...cutSteps.value, { sections: piece.value.sections, activeId: activeId.value }]
+    activeId.value = nextActiveId
+    setSections(next)
+  }
+
+  function undo() {
+    const step = cutSteps.value.at(-1)
+    if (!step) return
+    cutSteps.value = cutSteps.value.slice(0, -1)
+    activeId.value = step.activeId
+    setSections(restoreCut(step, piece.value.sections))
+  }
+
   /** Dans la découpe, toucher la frise choisit la section et déplace la lecture. */
   function editAt(id: string, seconds: number) {
     activeId.value = id
@@ -298,15 +318,13 @@ export function usePractice(initial: Piece, options: PracticeOptions, container:
   function cut() {
     if (!canCut.value) return
     const id = createId()
-    setSections(cutAt(piece.value.sections, currentSec.value, id))
-    activeId.value = id
+    changeCut(cutAt(piece.value.sections, currentSec.value, id), id)
   }
 
   function mergeActive() {
     const section = active.value
     if (!section || section.index === 0) return
-    activeId.value = sections.value[section.index - 1]!.id
-    setSections(mergeWithPrevious(piece.value.sections, section.id))
+    changeCut(mergeWithPrevious(piece.value.sections, section.id), sections.value[section.index - 1]!.id)
   }
 
   /** Déplace une limite, puis fait entendre l'endroit concerné. */
@@ -315,8 +333,10 @@ export function usePractice(initial: Piece, options: PracticeOptions, container:
     if (!section) return
     const moved = bound === 'start' ? section : sections.value[section.index + 1]
     if (!moved) return
-    setSections(moveStart(piece.value.sections, moved.id, deltaSec, durationSec.value))
-    const limit = piece.value.sections.find((s) => s.id === moved.id)!.startSec
+    const next = moveStart(piece.value.sections, moved.id, deltaSec, durationSec.value)
+    const limit = next.find((s) => s.id === moved.id)!.startSec
+    // Une limite déjà en butée ne laisse rien à annuler.
+    if (limit !== moved.startSec) changeCut(next, section.id)
     seek(bound === 'start' ? limit : limit - 2)
   }
 
@@ -335,9 +355,9 @@ export function usePractice(initial: Piece, options: PracticeOptions, container:
   }
 
   return {
-    active, canCut, currentSec, durationSec, error, isPlaying, isReady, mode, piece, playedIds, rate, rates,
+    active, canCut, canUndo, currentSec, durationSec, error, isPlaying, isReady, mode, piece, playedIds, rate, rates,
     sections, sessionSec, sessionTurns, wholeRate,
     cut, dispatch, editAt, mergeActive, nudge, rename, saveSession, select, setLeadIn, setMode,
-    setSpeed, setStatuses,
+    setSpeed, setStatuses, undo,
   }
 }

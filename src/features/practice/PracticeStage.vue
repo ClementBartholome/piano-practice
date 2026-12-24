@@ -19,10 +19,10 @@ const router = useRouter()
 const container = ref<HTMLElement | null>(null)
 
 const {
-  active, canCut, currentSec, durationSec, error, isPlaying, isReady, mode, piece, playedIds, rate, rates,
+  active, canCut, canUndo, currentSec, durationSec, error, isPlaying, isReady, mode, piece, playedIds, rate, rates,
   sections, sessionSec, sessionTurns, wholeRate,
   cut, dispatch, editAt, mergeActive, nudge, rename, saveSession, select, setLeadIn, setMode,
-  setSpeed, setStatuses,
+  setSpeed, setStatuses, undo,
 } = usePractice(props.initial, props.options, container)
 
 useKeyboardCommands(dispatch)
@@ -91,8 +91,8 @@ async function saveSummary(statuses: Record<string, SectionStatus>) {
         <p v-else class="side hint">Touche une section dans la frise pour la modifier.</p>
         <CutBar
           class="bar" :sections="sections" :active-id="active?.id ?? null" :current-sec="currentSec"
-          :duration-sec="durationSec" :is-playing="isPlaying" :is-ready="isReady" :can-cut="canCut"
-          @command="onCommand" @edit-at="editAt" @cut="cut" @done="setMode('play')"
+          :duration-sec="durationSec" :is-playing="isPlaying" :is-ready="isReady" :can-cut="canCut" :can-undo="canUndo"
+          @command="onCommand" @edit-at="editAt" @cut="cut" @undo="undo" @done="setMode('play')"
         />
       </template>
 
@@ -135,7 +135,7 @@ async function saveSummary(statuses: Record<string, SectionStatus>) {
 }
 @media (orientation: portrait) {
   .layout { grid-template: 'stage' auto 'side' minmax(0, 1fr) / 100%; }
-  .cut .layout { grid-template: 'stage' auto 'side' minmax(0, 1fr) 'bar' 136px / 100%; }
+  .cut .layout { grid-template: 'stage' auto 'side' minmax(0, 1fr) 'bar' 196px / 100%; }
 }
 .summary .layout { visibility: hidden; }
 .summary-panel { position: absolute; inset: 0; }

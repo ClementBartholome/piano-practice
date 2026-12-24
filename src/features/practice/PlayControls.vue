@@ -27,16 +27,19 @@ const emit = defineEmits<{ command: [command: PlayerCommand]; mode: [mode: Pract
       {{ formatRate(rate) }}<AppIcon v-if="progressive" name="rise" :size="18" />
     </button>
     <div class="pair">
-      <button type="button" class="quiet" aria-label="Découper en sections" @click="emit('mode', 'cut')"><AppIcon name="cut" /></button>
-      <button type="button" class="quiet" aria-label="Terminer la séance" @click="emit('finish')"><AppIcon name="close" /></button>
+      <button type="button" class="key" aria-label="Découper en sections" @click="emit('mode', 'cut')"><AppIcon name="cut" /></button>
+      <button type="button" class="key" aria-label="Terminer la séance et faire le bilan" @click="emit('finish')">
+        <AppIcon name="check" /><span class="word">Bilan</span>
+      </button>
     </div>
   </div>
 </template>
 
 <style scoped>
-.controls { display: grid; grid-template-rows: 112fr 72fr 60fr 56fr minmax(40px, 44fr); gap: 8px; min-height: 0; }
+.controls { container-type: inline-size; display: grid; grid-template-rows: 92fr 60fr minmax(44px, 54fr) minmax(44px, 52fr) minmax(52px, 54fr); gap: 8px; min-height: 0; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-height: 0; }
 .replay { flex-direction: column; gap: 4px; font-size: 16px; }
-.quiet { display: grid; place-items: center; color: var(--light-muted); border-radius: 10px; }
+/* En paysage, le bouton est trop étroit pour un mot lisible depuis le piano. */
+@container (max-width: 180px) { .word { display: none; } }
 @media (max-height: 340px) { .replay { flex-direction: row; font-size: 15px; gap: 5px; } }
 </style>

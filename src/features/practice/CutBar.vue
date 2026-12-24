@@ -12,8 +12,9 @@ const props = defineProps<{
   isPlaying: boolean
   isReady: boolean
   canCut: boolean
+  canUndo: boolean
 }>()
-const emit = defineEmits<{ command: [command: PlayerCommand]; editAt: [id: string, seconds: number]; cut: []; done: [] }>()
+const emit = defineEmits<{ command: [command: PlayerCommand]; editAt: [id: string, seconds: number]; cut: []; undo: []; done: [] }>()
 
 const percent = (seconds: number) => (props.durationSec > 0 ? (seconds / props.durationSec) * 100 : 0)
 
@@ -41,8 +42,11 @@ function onPick(section: SectionView, event: MouseEvent) {
       </button>
       <button type="button" class="key skip" :disabled="!isReady" aria-label="Reculer de 5 secondes" @click="emit('command', 'rewind')">−5</button>
       <button type="button" class="key skip" :disabled="!isReady" aria-label="Avancer de 5 secondes" @click="emit('command', 'forward')">+5</button>
+      <button type="button" class="key undo" :disabled="!canUndo" aria-label="Annuler la dernière modification de la découpe" @click="emit('undo')">
+        <AppIcon name="undo" />
+      </button>
       <button type="button" class="key main cut" :disabled="!canCut" @click="emit('cut')">
-        <AppIcon name="cut" /><span>Couper<span class="where"> ici, à {{ formatTime(currentSec) }}</span></span>
+        <AppIcon name="cut" />Couper ici, à {{ formatTime(currentSec) }}
       </button>
       <button type="button" class="key done" @click="emit('done')">Terminé</button>
     </div>
@@ -65,8 +69,15 @@ function onPick(section: SectionView, event: MouseEvent) {
   background: #fff; box-shadow: 0 0 0 1px rgb(20 22 27 / 0.5); pointer-events: none;
 }
 .actions { display: flex; gap: 8px; height: 52px; }
-.toggle { width: 96px; } .skip { width: 68px; } .cut { flex: 1; font-size: 19px; } .done { width: 116px; font-size: 17px; }
+.toggle { width: 96px; } .skip, .undo { width: 68px; } .cut { flex: 1; font-size: 19px; } .done { width: 116px; font-size: 17px; }
 @container (max-width: 640px) {
-  .toggle, .skip { width: 52px; font-size: 17px; } .done { width: 84px; font-size: 16px; } .cut { font-size: 16px; } .where, .cut :deep(.icon) { display: none; }
+  .toggle, .skip, .undo { width: 52px; font-size: 17px; } .done { width: 84px; font-size: 16px; } .cut { font-size: 16px; }
+}
+/* En portrait, la hauteur ne manque pas : « Couper » et « Terminé » ont leur propre ligne. */
+@media (orientation: portrait) {
+  .actions { flex-wrap: wrap; height: 112px; }
+  .actions > * { height: 52px; }
+  .toggle, .skip, .undo { flex: 1 0 20%; }
+  .cut { flex: 1 0 50%; }
 }
 </style>
