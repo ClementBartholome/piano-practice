@@ -189,8 +189,5 @@ fieldset { display: flex; justify-content: space-between; gap: 10px; min-width: 
 .swatch:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
 .actions { display: grid; gap: 8px; margin-top: auto; padding-top: 24px; }
 .btn:disabled { opacity: 0.55; }
-dialog { width: min(420px, calc(100% - 40px)); padding: 24px 20px 20px; border: 0; border-radius: 10px; background: var(--day); color: var(--ink); }
-dialog::backdrop { background: rgb(20 22 27 / 0.6); }
-dialog h2 { font-size: 22px; line-height: 28px; overflow-wrap: anywhere; }
 dialog p { margin-top: 8px; font-size: 17px; line-height: 24px; }
 </style>
