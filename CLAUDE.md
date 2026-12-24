@@ -40,6 +40,8 @@ Style RPG 16 bits, façon Super Nintendo, choisi par l'utilisateur. Classes, uni
   - YouTube bloque la lecture depuis les navigateurs hébergés dans le cloud (« confirm you're not a bot »). Tester avec un faux `iframe_api`, puis sur un vrai téléphone.
 - **Sauvegarde** : un champ ajouté à `Piece` ou `PracticeSession` doit être facultatif et vérifié dans `src/domain/backup.ts`, sinon les anciens fichiers ne se restaurent plus.
 - **Mises à jour** : après un déploiement, l'app déjà ouverte garde l'ancienne version jusqu'à « Mettre à jour » dans la bibliothèque. Le service worker n'existe pas avec `npm run dev` : tester avec `npm run build` puis `npm run preview`.
+- **App installée** : la couleur de la barre de navigation Android vient du manifeste enregistré à l'installation. Chrome la met à jour plus tard, de lui-même.
+- **Relief en pixels** : le peindre dans le fond (`.pix-btn`, `.pix-win`), pas en ombre intérieure, sinon un filet clair déborde sur les écrans à densité non entière.
 - **IndexedDB** refuse les proxys de Vue : garder les entités dans des `shallowRef` et les remplacer sans les modifier.
 - Écran allumé et plein écran demandent HTTPS ou `localhost`.
 - Web MIDI n'existe pas dans Safari.

@@ -69,15 +69,17 @@ button:disabled { cursor: default; }
     calc(var(--u) * 2) 100%, calc(var(--u) * 2) calc(100% - var(--u)), var(--u) calc(100% - var(--u)), var(--u) calc(100% - var(--u) * 2), 0 calc(100% - var(--u) * 2));
 }
 
+/* Boutons et fenêtres : tout le relief est peint dans le fond, à l'intérieur du cadre (--edge).
+   Avec des ombres intérieures, un filet clair déborde quand un bord tombe entre deux pixels physiques. */
+.pix-btn, .pix-win {
+  background: var(--edge) center / calc(100% - var(--u) * 2) calc(100% - var(--u) * 2) no-repeat;
+}
+
 /* Bouton en relief : face, filet clair en haut, ombre en bas, cadre. */
 .pix-btn {
   --face: var(--paper); --hi: #fffdf3; --sh: var(--paper-sh); --edge: var(--ink);
   color: var(--ink);
-  background: var(--face);
-  box-shadow:
-    inset 0 0 0 var(--u) var(--edge),
-    inset 0 calc(var(--u) * 2) 0 var(--hi),
-    inset 0 calc(var(--u) * -3) 0 var(--sh);
+  background-image: linear-gradient(var(--hi) var(--u), var(--face) 0 calc(100% - var(--u) * 2), var(--sh) 0);
 }
 .pix-btn.ink { --face: var(--ink); --hi: #4a4e5c; --sh: #000; --edge: var(--gold-hi); color: #fff; }
 .pix-btn.piece { --face: var(--piece); --hi: var(--piece-hi); --sh: var(--piece-sh); color: var(--ink); }
@@ -90,29 +92,23 @@ button:disabled { cursor: default; }
 .pix-win {
   --face: var(--night); --hi: var(--gold-hi); --sh: var(--gold-sh); --edge: #0d0b18;
   padding: calc(var(--u) * 2 + var(--s2)) var(--inset);
-  background: var(--face);
-  box-shadow:
-    inset 0 0 0 var(--u) var(--edge),
-    inset calc(var(--u) * 3) 0 0 var(--hi),
-    inset calc(var(--u) * -3) 0 0 var(--hi),
-    inset 0 calc(var(--u) * 2) 0 var(--hi),
-    inset 0 calc(var(--u) * -2) 0 var(--sh),
-    inset calc(var(--u) * 4) 0 0 var(--face),
-    inset calc(var(--u) * -4) 0 0 var(--face),
-    inset calc(var(--u) * 5) 0 0 var(--edge),
-    inset calc(var(--u) * -5) 0 0 var(--edge);
+  background-image:
+    linear-gradient(90deg, var(--hi) calc(var(--u) * 2), transparent 0 calc(100% - var(--u) * 2), var(--hi) 0),
+    linear-gradient(var(--hi) var(--u), transparent 0 calc(100% - var(--u)), var(--sh) 0),
+    linear-gradient(90deg,
+      var(--face) calc(var(--u) * 3), var(--edge) 0 calc(var(--u) * 4), var(--face) 0 calc(100% - var(--u) * 4),
+      var(--edge) 0 calc(100% - var(--u) * 3), var(--face) 0);
 }
 /* La fenêtre d'un morceau : une tranche à sa couleur, comme le dos d'une partition.
    Sa forme la distingue des cadres dorés, même quand le morceau est jaune. */
 .pix-win.piece {
-  box-shadow:
-    inset 0 0 0 var(--u) var(--edge),
-    inset calc(var(--u) * 5) 0 0 var(--piece),
-    inset 0 0 0 calc(var(--u) * 2) var(--piece-sh);
+  background-image:
+    linear-gradient(90deg, var(--piece) calc(var(--u) * 4), transparent 0 calc(100% - var(--u)), var(--piece-sh) 0),
+    linear-gradient(var(--piece-sh) var(--u), var(--face) 0 calc(100% - var(--u)), var(--piece-sh) 0);
 }
 .pix-win.paper { --face: var(--paper); color: var(--ink); }
 
-.pix-btn:active:not(:disabled) { padding-top: calc(var(--u) * 2); box-shadow: inset 0 0 0 var(--u) var(--edge), inset 0 calc(var(--u) * 3) 0 var(--sh); }
+.pix-btn:active:not(:disabled) { padding-top: calc(var(--u) * 2); background-image: linear-gradient(var(--sh) calc(var(--u) * 2), var(--face) 0); }
 .pix-btn:disabled { opacity: 0.45; }
 .pix-btn[aria-pressed='true'] { --face: var(--ink); --hi: var(--piece-sh); --sh: var(--piece-sh); --edge: var(--piece-hi); color: #fff; }
 .pix:focus-visible, .pix-btn:focus-visible, .pix-win:focus-visible { outline-offset: -7px; }
