@@ -29,12 +29,15 @@ useKeyboardCommands(dispatch)
 useWakeLock()
 onBeforeUnmount(leaveImmersive)
 
-// Si l'adresse a été ouverte directement, le premier geste sert à passer en plein écran.
-let firstGesture = true
+// Chaque appui redemande le plein écran : un geste retour ou un rechargement a pu le fermer.
 function onCommand(command: PlayerCommand) {
-  if (firstGesture) void enterImmersive()
-  firstGesture = false
+  void enterImmersive()
   dispatch(command)
+}
+
+function onSelect(id: string) {
+  void enterImmersive()
+  select(id)
 }
 
 function finish() {
@@ -64,7 +67,7 @@ async function saveSummary(statuses: Record<string, SectionStatus>) {
       <div v-if="mode === 'play'" class="side play">
         <SectionRoll
           :sections="sections" :active-id="active?.id ?? null" :current-sec="currentSec"
-          :lead-in-sec="piece.leadInSec" :disabled="!isReady" @select="select"
+          :lead-in-sec="piece.leadInSec" :disabled="!isReady" @select="onSelect"
         />
         <PlayControls
           :is-playing="isPlaying" :is-ready="isReady" :rate="rate" :has-active="active !== null"
