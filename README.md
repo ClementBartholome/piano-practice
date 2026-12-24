@@ -28,8 +28,8 @@ Chaque push sur `main` lance les tests et déploie sur GitHub Pages.
 ## Choix à connaître
 
 - **Une section n'enregistre que son début.** Elle s'arrête où commence la suivante : ni trou, ni chevauchement.
-- **Fusion** : deux avancements identiques sont gardés, deux avancements différents donnent « en cours ».
-- **Annuler dans la découpe** : revient sur les coupes, fusions et retouches, pas sur les noms. L'historique s'efface en quittant la découpe.
+- **Supprimer une section** : sa durée rejoint la section précédente ou, pour la première, la suivante. La voisine garde son nom et sa vitesse. Deux avancements identiques sont gardés, deux avancements différents donnent « en cours ». La fiche demande confirmation ; la découpe non, car « Annuler » y existe.
+- **Annuler dans la découpe** : revient sur les coupes, suppressions et retouches, pas sur les noms. L'historique s'efface en quittant la découpe.
 - **Élan** : la boucle reprend quelques secondes avant la section, pour se replacer dans le tempo.
 - **Vitesse progressive** : un cran de plus tous les 3 tours, jusqu'à 1×.
 - **Temps de pratique** : la lecture, plus les pauses de moins de 2 minutes.

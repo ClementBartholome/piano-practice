@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { capitalize, formatAgo, formatDuration, formatMonth, formatTime, plural } from '../../domain/format'
 import { STATUS_LABELS, type Piece, type SectionStatus } from '../../domain/piece'
 import { totalSec, totalTurns, type PracticeSession } from '../../domain/practiceSession'
 import { mainAction, resumeLabel, withStatuses } from '../../domain/repertoire'
-import { describeSections, patchSection, type SectionView } from '../../domain/sections'
+import { absorberOf, describeSections, patchSection, removeSection, type SectionView } from '../../domain/sections'
 import { pieces, sessions } from '../../infrastructure/storage'
 import AppIcon from '../../ui/AppIcon.vue'
 import { titleSize } from '../../ui/titleSize'
@@ -70,21 +70,44 @@ async function rate(sectionIds: string[], status: SectionStatus) {
   statusDialog.value?.close()
 }
 
-// --- Renommer une section
-const renameDialog = ref<HTMLDialogElement | null>(null)
-const renamed = shallowRef<SectionView | null>(null)
+// --- Modifier une section : son nom, ou la supprimer
+const sectionDialog = ref<HTMLDialogElement | null>(null)
+const keepButton = ref<HTMLButtonElement | null>(null)
+const edited = shallowRef<SectionView | null>(null)
 const newName = ref('')
+const isRemoving = ref(false)
+const absorber = computed(() => edited.value && absorberOf(views.value, edited.value.id))
 
-function openRename(section: SectionView) {
-  renamed.value = section
+function openSection(section: SectionView) {
+  edited.value = section
   newName.value = section.name
-  renameDialog.value?.showModal()
+  isRemoving.value = false
+  sectionDialog.value?.showModal()
 }
 
 async function saveName() {
-  if (!piece.value || !renamed.value) return
-  await save({ sections: patchSection(piece.value.sections, renamed.value.id, { name: newName.value.trim() }) })
-  renameDialog.value?.close()
+  if (!piece.value || !edited.value) return
+  await save({ sections: patchSection(piece.value.sections, edited.value.id, { name: newName.value.trim() }) })
+  sectionDialog.value?.close()
+}
+
+async function askRemoval() {
+  isRemoving.value = true
+  await nextTick()
+  keepButton.value?.focus()
+}
+
+/** Échap ou geste retour pendant la confirmation : on revient au nom en cours de saisie. */
+function onSectionCancel(event: Event) {
+  if (!isRemoving.value) return
+  event.preventDefault()
+  isRemoving.value = false
+}
+
+async function remove() {
+  if (!piece.value || !edited.value) return
+  sectionDialog.value?.close()
+  await save(removeSection(piece.value, edited.value.id))
 }
 </script>
 
@@ -113,7 +136,7 @@ async function saveName() {
           <span class="text"><strong>{{ s.name || (views.length > 1 ? `Section ${s.letter}` : 'Morceau entier') }}</strong><span>{{ progress(s) }}</span></span>
           <span>{{ formatTime(s.startSec) }}</span>
         </RouterLink>
-        <button v-if="views.length > 1" type="button" class="rename" :aria-label="`Renommer la section ${s.letter}`" @click="openRename(s)">
+        <button v-if="views.length > 1 || s.name" type="button" class="edit" :aria-label="`Modifier la section ${s.letter}`" @click="openSection(s)">
           <AppIcon name="edit" :size="22" />
         </button>
       </li>
@@ -149,16 +172,29 @@ async function saveName() {
       </div>
     </dialog>
 
-    <dialog ref="renameDialog" aria-labelledby="rename-title">
-      <form @submit.prevent="saveName">
-        <h2 id="rename-title">Nom de la section {{ renamed?.letter }}</h2>
+    <dialog ref="sectionDialog" aria-labelledby="section-title" @cancel="onSectionCancel">
+      <template v-if="isRemoving">
+        <h2 id="section-title">Supprimer la section {{ edited?.letter }} ?</h2>
+        <p v-if="edited && absorber" class="effect">
+          Son passage, de {{ formatTime(edited.startSec) }} à {{ formatTime(edited.endSec) }}, rejoindra la section {{ absorber.letter }}{{
+            absorber.status !== edited.status && absorber.status !== 'learning' ? ', qui passera «\u00a0en cours\u00a0»' : '' }}.
+        </p>
+        <div class="choices">
+          <button type="button" class="btn solid" @click="remove">Supprimer</button>
+          <button ref="keepButton" type="button" class="btn outline" @click="isRemoving = false">Garder</button>
+        </div>
+      </template>
+      <form v-else @submit.prevent="saveName">
+        <!-- Le titre prend le focus : sur le champ, le clavier s'ouvrirait et cacherait « Supprimer ». -->
+        <h2 id="section-title" class="heading" tabindex="-1" autofocus>Modifier la section {{ edited?.letter }}</h2>
         <input
-          v-model="newName" class="name" maxlength="30" autocomplete="off" enterkeyhint="done" autofocus
-          aria-labelledby="rename-title" placeholder="Refrain, pont…"
+          v-model="newName" class="name" maxlength="30" autocomplete="off" enterkeyhint="done"
+          :aria-label="`Nom de la section ${edited?.letter}`" placeholder="Refrain, pont…"
         />
         <div class="choices">
           <button type="submit" class="btn solid">Enregistrer</button>
-          <button type="button" class="btn outline" @click="renameDialog?.close()">Annuler</button>
+          <button type="button" class="btn outline" @click="sectionDialog?.close()">Annuler</button>
+          <button v-if="views.length > 1" type="button" class="btn bare" @click="askRemoval"><AppIcon name="trash" :size="22" />Supprimer la section</button>
         </div>
       </form>
     </dialog>
@@ -178,7 +214,7 @@ h1.s { font-size: clamp(26px, 7.5vw, 34px); line-height: 1.1; }
 p { font-size: 17px; line-height: 24px; }
 ul { display: flex; flex-direction: column; gap: 4px; margin: 24px 0; }
 .line { display: flex; }
-.rename { display: grid; place-items: center; width: 48px; min-height: 48px; margin-right: -12px; flex: none; }
+.edit { display: grid; place-items: center; width: 48px; min-height: 48px; margin-right: -12px; flex: none; }
 .row { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; padding-left: 16px; font-size: 16px; }
 .mark { display: grid; place-items: center; width: 60px; flex: none; border-radius: 4px; font-size: 24px; font-weight: 750; }
 .text { flex: 1; min-width: 0; font-size: 15px; line-height: 20px; }
@@ -188,6 +224,8 @@ ul { display: flex; flex-direction: column; gap: 4px; margin: 24px 0; }
   position: sticky; bottom: 0; display: grid; gap: 8px; margin: auto -20px 0;
   padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); background: var(--piece);
 }
+.heading { outline: none; }
+.effect { margin-top: 8px; }
 .name { width: 100%; height: 54px; margin-top: 16px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; font-size: 17px; font-weight: 500; }
 .name::placeholder { color: var(--day-muted); opacity: 1; }
 .choices { display: grid; gap: 8px; margin-top: 16px; }

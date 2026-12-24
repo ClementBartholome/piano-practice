@@ -2,12 +2,13 @@
 import { computed } from 'vue'
 import { formatTime } from '../../domain/format'
 import type { SectionView } from '../../domain/sections'
+import AppIcon from '../../ui/AppIcon.vue'
 
-const props = defineProps<{ section: SectionView; isLast: boolean; previousLetter: string | null; leadInSec: number }>()
+const props = defineProps<{ section: SectionView; count: number; leadInSec: number }>()
 const emit = defineEmits<{
   rename: [name: string]
   nudge: [bound: 'start' | 'end', deltaSec: number]
-  merge: []
+  remove: []
   leadIn: [seconds: number]
 }>()
 const STEP_SEC = 0.5
@@ -15,7 +16,7 @@ const LEAD_INS = [0, 1, 2, 3, 4]
 
 const bounds = computed(() => [
   { key: 'start' as const, label: 'Début', seconds: props.section.startSec, fixed: props.section.index === 0 },
-  { key: 'end' as const, label: 'Fin', seconds: props.section.endSec, fixed: props.isLast },
+  { key: 'end' as const, label: 'Fin', seconds: props.section.endSec, fixed: props.section.index === props.count - 1 },
 ])
 </script>
 
@@ -37,7 +38,9 @@ const bounds = computed(() => [
       <button type="button" class="key" :disabled="b.fixed" :aria-label="`${b.label} : une demi-seconde plus tard`" @click="emit('nudge', b.key, STEP_SEC)">+</button>
     </div>
     <div class="more">
-      <button v-if="previousLetter" type="button" class="merge" @click="emit('merge')">Fusionner avec {{ previousLetter }}</button>
+      <button v-if="count > 1" type="button" class="key remove" :aria-label="`Supprimer la section ${section.letter}`" @click="emit('remove')">
+        <AppIcon name="trash" :size="22" />Supprimer
+      </button>
       <label class="lead">Élan du morceau
         <select :value="leadInSec" @change="emit('leadIn', Number(($event.target as HTMLSelectElement).value))">
           <option v-for="s in LEAD_INS" :key="s" :value="s">{{ s === 0 ? 'aucun' : `${s} s` }}</option>
@@ -58,12 +61,18 @@ input:focus { outline: none; border-color: var(--piece); }
 .bound .key { height: 50px; font-size: 24px; }
 .label, .lead { font-size: 16px; color: var(--light-muted); }
 output { text-align: center; font-size: 22px; font-weight: 650; }
-.more { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.merge { min-height: 44px; color: var(--piece); font-size: 16px; line-height: 20px; font-weight: 600; text-align: left; text-wrap: balance; }
+.more { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.remove { flex: none; height: 48px; padding: 0 10px 0 8px; font-size: 16px; }
 .lead { display: flex; align-items: center; gap: 8px; margin-left: auto; line-height: 20px; }
 select { flex: none; height: 44px; padding: 0 8px; border: 0; border-radius: 10px; background: var(--key); color: var(--light); font-weight: 600; }
 @media (max-height: 380px) {
   .cut-panel { gap: 6px; padding-block: 6px; }
   .badge, input { height: 42px; } .bound .key { height: 44px; }
+}
+/* Très peu de hauteur : les deux limites côte à côte, pour que « Supprimer » reste visible sans défiler. */
+@media (max-height: 340px) and (min-width: 760px) {
+  .cut-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 6px 12px; }
+  .name, .more { grid-column: 1 / -1; }
+  .bound { grid-template-columns: 44px 48px minmax(0, 1fr) 48px; gap: 6px; }
 }
 </style>

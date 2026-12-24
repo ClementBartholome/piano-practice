@@ -1,8 +1,7 @@
-import type { Section } from './piece'
+import type { Piece, Section } from './piece'
 
 /** Une étape de la découpe à laquelle revenir. */
-export interface CutStep {
-  sections: readonly Section[]
+export interface CutStep extends Pick<Piece, 'sections' | 'lastSectionId'> {
   /** Section choisie à ce moment-là. */
   activeId: string | null
 }

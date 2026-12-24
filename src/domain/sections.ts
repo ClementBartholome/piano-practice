@@ -1,4 +1,4 @@
-import { newSection, type Section } from './piece'
+import { newSection, type Piece, type Section } from './piece'
 
 export const MIN_SECTION_SEC = 1
 
@@ -53,16 +53,29 @@ export function cutAt(sections: readonly Section[], seconds: number, id: string)
   return [...sections, added].sort((a, b) => a.startSec - b.startSec)
 }
 
+/** Section qui reprend la durée d'une section supprimée : la précédente ou, pour la première, la suivante. */
+export function absorberOf<T extends Section>(sections: readonly T[], id: string): T | undefined {
+  const index = sections.findIndex((s) => s.id === id)
+  return index < 0 ? undefined : sections[index === 0 ? 1 : index - 1]
+}
+
 /**
- * Rattache une section à la précédente. La première n'en a pas : rien ne change.
+ * Supprime une section en rattachant sa durée à sa voisine. La seule section d'un morceau reste.
  * Deux avancements différents donnent « en cours » : l'ensemble n'est ni su, ni à commencer.
  */
-export function mergeWithPrevious(sections: readonly Section[], id: string): Section[] {
-  const index = sections.findIndex((s) => s.id === id)
-  if (index <= 0) return [...sections]
-  const previous = sections[index - 1]!
-  const status = previous.status === sections[index]!.status ? previous.status : 'learning'
-  return patchSection(sections, previous.id, { status }).filter((s) => s.id !== id)
+export function removeSection(
+  { sections, lastSectionId }: Pick<Piece, 'sections' | 'lastSectionId'>,
+  id: string,
+): Pick<Piece, 'sections' | 'lastSectionId'> {
+  const absorber = absorberOf(sections, id)
+  if (!absorber) return { sections, lastSectionId }
+  const removed = sections.find((s) => s.id === id)!
+  const startSec = Math.min(removed.startSec, absorber.startSec)
+  const status = removed.status === absorber.status ? absorber.status : 'learning'
+  return {
+    sections: patchSection(sections, absorber.id, { startSec, status }).filter((s) => s.id !== id),
+    lastSectionId: lastSectionId === id ? absorber.id : lastSectionId,
+  }
 }
 
 /** Déplace le début d'une section, sans écraser ses voisines. Le début du morceau est fixe. */

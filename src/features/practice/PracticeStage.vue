@@ -21,7 +21,7 @@ const container = ref<HTMLElement | null>(null)
 const {
   active, canCut, canUndo, currentSec, durationSec, error, isPlaying, isReady, mode, piece, playedIds, rate, rates,
   sections, sessionSec, sessionTurns, wholeRate,
-  cut, dispatch, editAt, mergeActive, nudge, rename, saveSession, select, setLeadIn, setMode,
+  cut, dispatch, editAt, nudge, removeActive, rename, saveSession, select, setLeadIn, setMode,
   setSpeed, setStatuses, undo,
 } = usePractice(props.initial, props.options, container)
 
@@ -85,9 +85,8 @@ async function saveSummary(statuses: Record<string, SectionStatus>) {
 
       <template v-else-if="mode === 'cut'">
         <CutPanel
-          v-if="active" class="side" :section="active" :is-last="active.index === sections.length - 1"
-          :previous-letter="sections[active.index - 1]?.letter ?? null" :lead-in-sec="piece.leadInSec"
-          @rename="rename" @nudge="nudge" @merge="mergeActive" @lead-in="setLeadIn"
+          v-if="active" class="side" :section="active" :count="sections.length" :lead-in-sec="piece.leadInSec"
+          @rename="rename" @nudge="nudge" @remove="removeActive" @lead-in="setLeadIn"
         />
         <p v-else class="side hint">Touche une section dans la frise pour la modifier.</p>
         <CutBar

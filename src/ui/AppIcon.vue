@@ -12,6 +12,7 @@ const PATHS = {
   install: '<path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
+  trash: '<path d="M4 6.500h16M9 6.500V4h6v2.500M6 6.500l1 13.500h10l1-13.500M10 10.500v5.500M14 10.500v5.500"/>',
   rise: '<path d="M5 17 17 5M8 5h9v9"/>',
 }
 withDefaults(defineProps<{ name: keyof typeof PATHS; size?: number }>(), { size: 24 })
