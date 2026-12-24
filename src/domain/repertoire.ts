@@ -5,9 +5,11 @@ import { sectionLetter } from './sections'
 /** Au-delà, on suppose qu'un morceau s'est un peu perdu, même s'il était maîtrisé. */
 export const STALE_DAYS = 30
 
-export type Shelf = 'current' | 'learned' | 'paused'
+export type Shelf = 'current' | 'review' | 'learned' | 'paused'
+/** Dans l'ordre d'affichage. */
 export const SHELF_LABELS: Record<Shelf, string> = {
   current: 'En cours',
+  review: 'À revoir',
   learned: 'Appris',
   paused: 'Mis de côté',
 }
@@ -19,8 +21,21 @@ const isStale = (piece: Piece, now: number) =>
 
 /** Le rangement se déduit de l'avancement et de la dernière séance : rien à classer à la main. */
 export function shelfOf(piece: Piece, now: number): Shelf {
-  if (isLearned(piece)) return 'learned'
+  if (isLearned(piece)) return isStale(piece, now) ? 'review' : 'learned'
   return isStale(piece, now) ? 'paused' : 'current'
+}
+
+/**
+ * Répartit des morceaux triés du plus récent au plus ancien, sans rayon vide.
+ * « À revoir » commence par le plus ancien : c'est lui qui risque le plus d'être oublié.
+ */
+export function shelve(pieces: readonly Piece[], now: number): { shelf: Shelf; pieces: Piece[] }[] {
+  return (Object.keys(SHELF_LABELS) as Shelf[])
+    .map((shelf) => {
+      const found = pieces.filter((p) => shelfOf(p, now) === shelf)
+      return { shelf, pieces: shelf === 'review' ? found.reverse() : found }
+    })
+    .filter(({ pieces }) => pieces.length > 0)
 }
 
 /** Vieux morceau dont une partie au moins était sue : mieux vaut le rejouer en entier avant de le retravailler. */
@@ -52,7 +67,10 @@ export function mainAction(piece: Piece, now: number): { label: string; wholePie
     : { label: resumeLabel(piece), wholePiece: false }
 }
 
-/** Change l'avancement, et retient la date à laquelle le morceau a été su en entier pour la première fois. */
+/**
+ * Change l'avancement, et retient la date à laquelle le morceau a été su en entier pour la première fois.
+ * Jamais joué dans l'app, il était su avant : la date reste inconnue.
+ */
 export function withStatuses(
   piece: Piece,
   statuses: Readonly<Record<string, SectionStatus>>,
@@ -61,7 +79,7 @@ export function withStatuses(
   const sections = piece.sections.map((s) => ({ ...s, status: statuses[s.id] ?? s.status }))
   if (piece.learnedAt !== undefined) return { sections, learnedAt: piece.learnedAt }
   if (isLearned(piece)) return { sections, learnedAt: null }
-  return isLearned({ sections }) ? { sections, learnedAt: now } : { sections }
+  return isLearned({ sections }) ? { sections, learnedAt: piece.lastPracticedAt && now } : { sections }
 }
 
 /** Sans accents, majuscules ni ponctuation : « L'été » et « l ete » se valent. */

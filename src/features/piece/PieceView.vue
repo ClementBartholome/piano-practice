@@ -2,12 +2,13 @@
 import { computed, onMounted, ref, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { capitalize, formatAgo, formatDuration, formatMonth, formatTime, plural } from '../../domain/format'
-import { STATUS_LABELS, type Piece } from '../../domain/piece'
+import { STATUS_LABELS, type Piece, type SectionStatus } from '../../domain/piece'
 import { totalSec, totalTurns, type PracticeSession } from '../../domain/practiceSession'
-import { mainAction, resumeLabel } from '../../domain/repertoire'
+import { mainAction, resumeLabel, withStatuses } from '../../domain/repertoire'
 import { describeSections, patchSection, type SectionView } from '../../domain/sections'
 import { pieces, sessions } from '../../infrastructure/storage'
 import AppIcon from '../../ui/AppIcon.vue'
+import { titleSize } from '../../ui/titleSize'
 import { enterImmersive } from '../practice/immersive'
 
 const props = defineProps<{ id: string }>()
@@ -45,6 +46,30 @@ function progress(s: SectionView): string {
   return turns ? `${STATUS_LABELS[s.status]}, ${plural(turns, 'tour')}` : STATUS_LABELS[s.status]
 }
 
+async function save(patch: Partial<Piece>) {
+  if (!piece.value) return
+  const next = { ...piece.value, ...patch }
+  await pieces.save(next)
+  piece.value = next
+}
+
+// --- Noter l'avancement
+const STATUSES = Object.keys(STATUS_LABELS) as SectionStatus[]
+const statusDialog = ref<HTMLDialogElement | null>(null)
+const rated = shallowRef<SectionView | null>(null)
+
+function openStatus(section: SectionView) {
+  rated.value = section
+  statusDialog.value?.showModal()
+}
+
+async function rate(sectionIds: string[], status: SectionStatus) {
+  if (!piece.value) return
+  const statuses = Object.fromEntries(sectionIds.map((id) => [id, status]))
+  await save(withStatuses(piece.value, statuses, Date.now()))
+  statusDialog.value?.close()
+}
+
 // --- Renommer une section
 const renameDialog = ref<HTMLDialogElement | null>(null)
 const renamed = shallowRef<SectionView | null>(null)
@@ -58,10 +83,7 @@ function openRename(section: SectionView) {
 
 async function saveName() {
   if (!piece.value || !renamed.value) return
-  const sections = patchSection(piece.value.sections, renamed.value.id, { name: newName.value.trim() })
-  const next = { ...piece.value, sections }
-  await pieces.save(next)
-  piece.value = next
+  await save({ sections: patchSection(piece.value.sections, renamed.value.id, { name: newName.value.trim() }) })
   renameDialog.value?.close()
 }
 </script>
@@ -73,18 +95,21 @@ async function saveName() {
       <RouterLink :to="{ name: 'edit', params: { id } }" class="btn bare push"><AppIcon name="edit" :size="22" />Modifier</RouterLink>
       <RouterLink :to="practiceLink({ mode: 'decouper' })" class="btn bare" @click="enterImmersive"><AppIcon name="cut" />Découper</RouterLink>
     </nav>
-    <h1 class="title">{{ piece.title }}</h1>
+    <h1 class="title" :class="titleSize(piece.title)">{{ piece.title }}</h1>
     <p>{{ [piece.source, piece.channel && `vidéo de ${piece.channel}`].filter(Boolean).join(', ') }}</p>
     <p>{{ practice }}</p>
     <p v-if="dates">{{ dates }}</p>
 
     <ul>
-      <li v-for="s in views" :key="s.id" class="line">
-        <RouterLink
-          :to="practiceLink({ section: s.id })" class="row"
-          :style="{ minHeight: `${Math.min(110, 60 + (s.endSec - s.startSec) * 0.7)}px` }" @click="enterImmersive"
-        >
-          <span class="mark" :class="`status-${s.status}`"><span class="letter">{{ s.letter }}</span></span>
+      <li
+        v-for="s in views" :key="s.id" class="line"
+        :style="{ minHeight: `${Math.min(110, 60 + (s.endSec - s.startSec) * 0.7)}px` }"
+      >
+        <button
+          type="button" class="mark" :class="`status-${s.status}`"
+          :aria-label="`Noter l'avancement, ${s.label} : ${STATUS_LABELS[s.status].toLowerCase()}`" @click="openStatus(s)"
+        ><span class="letter">{{ s.letter }}</span></button>
+        <RouterLink :to="practiceLink({ section: s.id })" class="row" @click="enterImmersive">
           <span class="text"><strong>{{ s.name || (views.length > 1 ? `Section ${s.letter}` : 'Morceau entier') }}</strong><span>{{ progress(s) }}</span></span>
           <span>{{ formatTime(s.startSec) }}</span>
         </RouterLink>
@@ -105,6 +130,24 @@ async function saveName() {
       <RouterLink v-else :to="practiceLink({ mode: 'decouper' })" class="btn outline" @click="enterImmersive"><AppIcon name="cut" />Découper en sections</RouterLink>
       <RouterLink :to="practiceLink()" class="btn solid" @click="enterImmersive"><AppIcon name="play" :size="22" />{{ main?.label }}</RouterLink>
     </div>
+
+    <dialog ref="statusDialog" aria-labelledby="status-title">
+      <h2 id="status-title">Où en es-tu ?</h2>
+      <p>{{ rated?.label }}</p>
+      <div class="choices" role="group" aria-labelledby="status-title">
+        <button
+          v-for="status in STATUSES" :key="status" type="button" class="btn state" :aria-pressed="rated?.status === status"
+          @click="rate([rated!.id], status)"
+        >
+          <span class="swatch" :class="`status-${status}`" />{{ STATUS_LABELS[status] }}
+          <AppIcon v-if="rated?.status === status" class="push" name="check" />
+        </button>
+        <button v-if="views.length > 1" type="button" class="btn outline all" @click="rate(views.map((s) => s.id), 'mastered')">
+          Tout le morceau est maîtrisé
+        </button>
+        <button type="button" class="btn outline" @click="statusDialog?.close()">Annuler</button>
+      </div>
+    </dialog>
 
     <dialog ref="renameDialog" aria-labelledby="rename-title">
       <form @submit.prevent="saveName">
@@ -130,12 +173,14 @@ async function saveName() {
 nav { display: flex; margin: 0 -12px; }
 .push { margin-left: auto; }
 h1 { margin: 8px 0; font-size: clamp(38px, 12.8vw, 56px); line-height: 1; }
+h1.m { font-size: clamp(30px, 9.5vw, 42px); line-height: 1.05; }
+h1.s { font-size: clamp(26px, 7.5vw, 34px); line-height: 1.1; }
 p { font-size: 17px; line-height: 24px; }
 ul { display: flex; flex-direction: column; gap: 4px; margin: 24px 0; }
 .line { display: flex; }
 .rename { display: grid; place-items: center; width: 48px; min-height: 48px; margin-right: -12px; flex: none; }
-.row { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; font-size: 16px; }
-.mark { display: grid; place-items: center; align-self: stretch; width: 60px; flex: none; border-radius: 4px; font-size: 24px; font-weight: 750; }
+.row { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; padding-left: 16px; font-size: 16px; }
+.mark { display: grid; place-items: center; width: 60px; flex: none; border-radius: 4px; font-size: 24px; font-weight: 750; }
 .text { flex: 1; min-width: 0; font-size: 15px; line-height: 20px; }
 .text strong { display: block; font-size: 21px; line-height: 26px; font-weight: 650; overflow-wrap: anywhere; }
 .tip { margin-bottom: 16px; }
@@ -146,4 +191,7 @@ ul { display: flex; flex-direction: column; gap: 4px; margin: 24px 0; }
 .name { width: 100%; height: 54px; margin-top: 16px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; font-size: 17px; font-weight: 500; }
 .name::placeholder { color: var(--day-muted); opacity: 1; }
 .choices { display: grid; gap: 8px; margin-top: 16px; }
+.state { justify-content: flex-start; gap: 12px; }
+.swatch { width: 28px; height: 28px; flex: none; border-radius: 4px; }
+.all { margin-top: 8px; }
 </style>

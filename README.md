@@ -28,12 +28,15 @@ Chaque push sur `main` lance les tests et déploie sur GitHub Pages.
 ## Choix à connaître
 
 - **Une section n'enregistre que son début.** Elle s'arrête où commence la suivante : ni trou, ni chevauchement.
+- **Fusion** : deux avancements identiques sont gardés, deux avancements différents donnent « en cours ».
+- **Annuler dans la découpe** : revient sur les coupes, fusions et retouches, pas sur les noms. L'historique s'efface en quittant la découpe.
 - **Élan** : la boucle reprend quelques secondes avant la section, pour se replacer dans le tempo.
 - **Vitesse progressive** : un cran de plus tous les 3 tours, jusqu'à 1×.
 - **Temps de pratique** : la lecture, plus les pauses de moins de 2 minutes.
 - **Commandes** : boutons et clavier émettent des `PlayerCommand`. L'entrée MIDI (lot 2) émettra les mêmes.
-- **Rangement de la bibliothèque** : déduit, jamais à la main. *Appris* : tout est maîtrisé. *Mis de côté* : inachevé et pas joué depuis plus de 30 jours. *En cours* : le reste.
-- **Reprise** : à la dernière section travaillée ou, si elle est maîtrisée, à la prochaine qui ne l'est pas.
+- **Rangement de la bibliothèque** : déduit, jamais à la main. *Appris* : tout est maîtrisé. *À revoir* : tout est maîtrisé, mais pas joué depuis plus de 30 jours ; le plus ancien en premier. *Mis de côté* : inachevé et pas joué depuis plus de 30 jours. *En cours* : le reste.
+- **Avancement** : se note dans le bilan de séance, ou depuis la fiche en touchant la lettre d'une section. Un morceau jamais joué dans l'app n'a pas de date d'apprentissage : elle est inconnue.
+- **Reprise** : à la dernière section jouée ou, si elle est maîtrisée, à la prochaine qui ne l'est pas.
 - **Remise en route** : après plus de 30 jours, un morceau su au moins en partie se rejoue d'abord en entier. Le bilan permet alors de noter chaque section jouée au moins à moitié.
 - **PWA** : l'interface marche hors ligne, pas les vidéos. Une nouvelle version s'installe quand on l'accepte, depuis la bibliothèque : jamais de rechargement en pleine séance.
 - **Partage depuis YouTube** : une fois l'app installée, Android la propose dans « Partager ». Le lien arrive avant le `#` de l'adresse ; `router.ts` l'envoie au formulaire d'ajout.

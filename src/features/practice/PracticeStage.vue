@@ -50,8 +50,9 @@ function leave() {
 }
 
 async function saveSummary(statuses: Record<string, SectionStatus>) {
-  setStatuses(statuses)
+  // La séance d'abord : c'est elle qui dit que le morceau a été joué, donc que la date d'apprentissage est connue.
   await saveSession()
+  setStatuses(statuses)
   leave()
 }
 </script>

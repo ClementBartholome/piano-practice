@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { newSection, type Piece, type SectionStatus } from './piece'
-import { mainAction, matchesSearch, needsRefresh, resumeLabel, resumeSection, shelfOf, withStatuses } from './repertoire'
+import { mainAction, matchesSearch, needsRefresh, resumeLabel, resumeSection, shelfOf, shelve, withStatuses } from './repertoire'
 import { SectionCoverage } from './sectionCoverage'
 import { describeSections } from './sections'
 
@@ -20,10 +20,18 @@ function piece(statuses: string, daysAgo: number | null, lastSectionId: string |
 
 it.each([
   ['mlt', 1, 'current'], ['mlt', 30, 'current'], ['mlt', 31, 'paused'], ['t', null, 'current'],
-  ['mm', 1, 'learned'], ['mm', 400, 'learned'],
+  ['mm', 1, 'learned'], ['mm', 30, 'learned'], ['mm', 31, 'review'], ['m', 400, 'review'], ['mm', null, 'learned'],
 ] as const)('range %s, joué il y a %s jours : %s', (statuses, days, shelf) =>
   expect(shelfOf(piece(statuses, days), now)).toBe(shelf),
 )
+
+it('ordonne les rayons, « À revoir » du plus ancien au plus récent', () => {
+  const list = [piece('mm', 2), piece('mt', 3), piece('mm', 40), piece('t', 50), piece('mm', 90)]
+  const shelves = shelve(list, now)
+  expect(shelves.map((s) => s.shelf)).toEqual(['current', 'review', 'learned', 'paused'])
+  expect(shelves[1]!.pieces).toEqual([list[4], list[2]])
+  expect(shelve([list[0]!], now).map((s) => s.shelf)).toEqual(['learned'])
+})
 
 it.each([
   ['mm', 31, true], ['mlt', 90, true], ['mm', 30, false], ['ltt', 90, false], ['m', 90, false], ['mm', null, false],
@@ -55,6 +63,10 @@ describe('date d’apprentissage', () => {
   })
   it('reste celle de la première fois', () =>
     expect(withStatuses({ ...piece('ml', 1), learnedAt: 7 }, { b: 'mastered' }, now).learnedAt).toBe(7))
+  it("n'est pas inventée pour un morceau jamais joué dans l'app", () => {
+    expect(withStatuses(piece('ml', null), { b: 'mastered' }, now).learnedAt).toBeNull()
+    expect(withStatuses(piece('ml', null), { b: 'todo' }, now).learnedAt).toBeUndefined()
+  })
   it("n'est pas inventée pour un morceau su avant, oublié puis réappris", () => {
     const known = piece('mm', 90)
     const forgotten = { ...known, ...withStatuses(known, { b: 'learning' }, now) }

@@ -4,11 +4,12 @@ import { useRoute, useRouter } from 'vue-router'
 import { formatAgo } from '../../domain/format'
 import type { Piece } from '../../domain/piece'
 import { startOfWeek, type PracticeSession } from '../../domain/practiceSession'
-import { mainAction, matchesSearch, SHELF_LABELS, shelfOf, type Shelf } from '../../domain/repertoire'
+import { mainAction, matchesSearch, SHELF_LABELS, shelve } from '../../domain/repertoire'
 import { applyUpdate, canInstall, install, updateReady } from '../../infrastructure/pwa'
 import { pieces, sessions } from '../../infrastructure/storage'
 import AppIcon from '../../ui/AppIcon.vue'
 import SectionStrip from '../../ui/SectionStrip.vue'
+import { titleSize } from '../../ui/titleSize'
 import { enterImmersive } from '../practice/immersive'
 import BackupPanel from './BackupPanel.vue'
 import WeekChart from './WeekChart.vue'
@@ -46,15 +47,7 @@ const shelves = computed(() => {
     const found = all.filter((p) => matchesSearch(p, query.value))
     return [{ key: 'found', label: found.length ? '' : `Aucun morceau pour « ${query.value.trim()} »`, pieces: found }]
   }
-  const others = all.slice(1)
-  return (Object.keys(SHELF_LABELS) as Shelf[])
-    .map((key) => ({ key, label: SHELF_LABELS[key], pieces: others.filter((p) => shelfOf(p, now) === key) }))
-    .filter((shelf) => shelf.pieces.length > 0)
-})
-/** Un titre court occupe toute la largeur, un titre long reste sur quelques lignes. */
-const titleSize = computed(() => {
-  const length = current.value?.title.length ?? 0
-  return length <= 12 ? 'xl' : length <= 24 ? 'l' : 'm'
+  return shelve(all.slice(1), now).map(({ shelf, pieces }) => ({ key: shelf, label: SHELF_LABELS[shelf], pieces }))
 })
 </script>
 
@@ -67,7 +60,7 @@ const titleSize = computed(() => {
       <section v-if="main && !isSearching" class="current" :data-color="current.color">
         <RouterLink :to="{ name: 'piece', params: { id: current.id } }" class="head">
           <p>{{ current.source }}</p>
-          <h1 class="title" :class="titleSize">{{ current.title }}</h1>
+          <h1 class="title" :class="titleSize(current.title)">{{ current.title }}</h1>
           <SectionStrip class="overview" :piece="current" letters />
         </RouterLink>
         <RouterLink
@@ -125,7 +118,7 @@ const titleSize = computed(() => {
 h1 { margin-top: 4px; }
 .xl { font-size: min(17.3cqi, 88px); line-height: 0.95; }
 .l { font-size: min(13cqi, 66px); line-height: 1; }
-.m { font-size: min(9.5cqi, 48px); line-height: 1.05; }
+.m, .s { font-size: min(9.5cqi, 48px); line-height: 1.05; }
 .overview { height: 76px; margin-top: 28px; font-size: 20px; }
 .current .btn { margin-top: 16px; }
 li { background: var(--piece); border-top: 2px solid var(--day); }
