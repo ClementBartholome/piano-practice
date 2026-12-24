@@ -23,7 +23,7 @@ const preview = computed(() => ({
 
 <template>
   <div class="summary">
-    <section class="recap">
+    <section class="recap on-night">
       <h2 class="title" :class="duration.length > 12 ? 'm' : 'l'">{{ duration }}</h2>
       <p>sur {{ piece.title }}</p>
       <div class="decor" aria-hidden="true">

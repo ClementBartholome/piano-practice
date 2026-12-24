@@ -17,12 +17,16 @@ App web pour travailler le piano avec des vidéos YouTube de type Synthesia : d�
 
 ## Design validé
 
-Maquettes : https://claude.ai/artifact/P7mfmcSF9RMppcVE3XHaCf (accès privé).
+Style RPG 16 bits, façon Super Nintendo, choisi par l'utilisateur. Classes, unités et polices : voir « Habillage » dans le README. Les anciennes maquettes à fond clair ne valent plus.
 
-- Chaque morceau a une couleur (`data-color`, variable `--piece`), comme une collection de partitions. Hors du lecteur, fond clair ; dans le lecteur, noir pur autour de la vidéo.
-- L'avancement se lit par le remplissage, jamais par la couleur seule : plein = maîtrisée, hachuré = en cours, vide = à apprendre.
-- Section en boucle : couleur du morceau et barres de reprise. Élan : hachures à la fin de la section précédente.
-- Police Archivo variable, titres resserrés (`.title`). Pas de cartes ni d'ombres.
+- Tout est dessiné pour l'app : ne rien reprendre d'un jeu existant (sprites, curseurs, cadres, sons).
+- Hors du lecteur : fond nuit, fenêtres dorées, titres en pixels. Dans le lecteur : noir pur autour de la vidéo, aucun décor, texte lisible à 70 cm.
+- Chaque morceau a une couleur (`data-color`, variable `--piece`), comme une collection de partitions.
+- L'avancement se lit par le remplissage, jamais par la couleur seule : plein = maîtrisée, damier = en cours, vide = à apprendre. Sur fond nuit, ajouter `.on-night`.
+- Section en boucle : couleur du morceau et barres de reprise. Élan : damier à la fin de la section précédente.
+- Le petit chef d'orchestre (`ResumeMarker`) a un seul sens : « Reprendre » ramène ici. Pas de décor sans rôle. Le marteau de piano a été refusé.
+- Deux animations seulement, coupées par `prefers-reduced-motion` : le pas du chef, et les notes quand un morceau devient appris. Jamais dans le lecteur.
+- Ni points, ni niveaux, ni séries de jours.
 
 ## Pièges connus
 
@@ -40,7 +44,7 @@ Maquettes : https://claude.ai/artifact/P7mfmcSF9RMppcVE3XHaCf (accès privé).
 
 ## Où on en est
 
-Fait (lot 1) : bibliothèque, ajout, fiche, découpe, boucle avec élan, ±5 s, vitesse par section et progressive, temps de pratique, bilan de séance, renommage depuis la fiche, sauvegarde et restauration en JSON, recherche et rangement de la bibliothèque, remise en route des vieux morceaux, PWA installable et hors ligne, ajout par « Partager » depuis YouTube, annulation dans la découpe, avancement noté depuis la fiche, rayon « À revoir », suppression d'une section, note par morceau, bilan au geste retour, boucle sur plusieurs sections d'affilée.
+Fait (lot 1) : bibliothèque, ajout, fiche, découpe, boucle avec élan, ±5 s, vitesse par section et progressive, temps de pratique, bilan de séance, renommage depuis la fiche, sauvegarde et restauration en JSON, recherche et rangement de la bibliothèque, remise en route des vieux morceaux, PWA installable et hors ligne, ajout par « Partager » depuis YouTube, annulation dans la découpe, avancement noté depuis la fiche, rayon « À revoir », suppression d'une section, note par morceau, bilan au geste retour, boucle sur plusieurs sections d'affilée, style RPG 16 bits, bibliothèque à rayons filtrables.
 
 À valider sur le téléphone, avec le vrai YouTube : fluidité du retour de boucle, durée de l'élan, boutons « + C » et vitesse à 70 cm, plein écran paysage, taille des boutons, installation de la PWA, « Partager » depuis l'app YouTube.
 

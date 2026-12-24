@@ -167,7 +167,7 @@ async function remove() {
     </button>
     <button v-else type="button" class="add-note" @click="openNote"><AppIcon name="plus" />Ajouter une note</button>
 
-    <ul class="pix-win" :class="{ marked: main?.resumedId }">
+    <ul class="pix-win on-night" :class="{ marked: main?.resumedId }">
       <li v-for="s in views" :key="s.id" class="line">
         <ResumeMarker v-if="s.id === main?.resumedId" />
         <button
