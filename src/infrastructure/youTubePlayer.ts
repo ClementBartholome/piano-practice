@@ -49,7 +49,9 @@ const STATES: Record<number, PlaybackState> = {
   5: 'idle',
 }
 
-const EMBED_FORBIDDEN = 'Cette vidéo ne peut pas être lue en dehors de YouTube. Essaies-en une autre.'
+// YouTube renvoie le même code si l'auteur interdit l'intégration ou s'il bloque la connexion (anti-robot).
+const EMBED_FORBIDDEN =
+  "YouTube refuse de lire cette vidéo ici. Si les autres marchent, son auteur bloque sûrement l'intégration."
 const ERRORS: Record<number, string> = {
   2: "L'identifiant de la vidéo n'est pas valide.",
   5: 'Le lecteur YouTube a rencontré une erreur. Recharge la page.',
