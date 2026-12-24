@@ -21,7 +21,7 @@ Chaque push sur `main` lance les tests et déploie sur GitHub Pages.
 ## Organisation
 
 - `src/domain` : règles en TypeScript pur, testées avec Vitest. Ne dépend ni de Vue, ni de YouTube, ni du stockage.
-- `src/infrastructure` : lecteur YouTube et IndexedDB (Dexie), derrière les interfaces du domaine.
+- `src/infrastructure` : lecteur YouTube et IndexedDB (Dexie), derrière les interfaces du domaine ; installation et mises à jour de la PWA.
 - `src/features` : un dossier par écran, avec ses composables.
 - `src/ui` et `src/styles` : éléments visuels partagés.
 
@@ -35,6 +35,7 @@ Chaque push sur `main` lance les tests et déploie sur GitHub Pages.
 - **Rangement de la bibliothèque** : déduit, jamais à la main. *Appris* : tout est maîtrisé. *Mis de côté* : inachevé et pas joué depuis plus de 30 jours. *En cours* : le reste.
 - **Reprise** : à la dernière section travaillée ou, si elle est maîtrisée, à la prochaine qui ne l'est pas.
 - **Remise en route** : après plus de 30 jours, un morceau su au moins en partie se rejoue d'abord en entier. Le bilan permet alors de noter chaque section jouée au moins à moitié.
+- **PWA** : l'interface marche hors ligne, pas les vidéos. Une nouvelle version s'installe quand on l'accepte, depuis la bibliothèque : jamais de rechargement en pleine séance.
 - **Données** : elles restent dans le navigateur de l'appareil. La sauvegarde est un fichier JSON ; la restaurer remplace tout.
 
 ## Raccourcis clavier
@@ -43,5 +44,5 @@ Espace : lecture / pause · ← → : reculer, avancer de 5 s · ↑ ↓ : secti
 
 ## Suite
 
-- PWA installable, « Partager » depuis YouTube
+- « Partager » un morceau depuis YouTube
 - Lot 2 : piloter le lecteur avec les touches du piano (Web MIDI)

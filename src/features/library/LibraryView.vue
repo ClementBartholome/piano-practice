@@ -5,6 +5,7 @@ import { formatAgo } from '../../domain/format'
 import type { Piece } from '../../domain/piece'
 import { startOfWeek, type PracticeSession } from '../../domain/practiceSession'
 import { matchesSearch, resumeLabel, SHELF_LABELS, shelfOf, type Shelf } from '../../domain/repertoire'
+import { applyUpdate, canInstall, install, updateReady } from '../../infrastructure/pwa'
 import { pieces, sessions } from '../../infrastructure/storage'
 import AppIcon from '../../ui/AppIcon.vue'
 import SectionStrip from '../../ui/SectionStrip.vue'
@@ -58,6 +59,9 @@ const titleSize = computed(() => {
 
 <template>
   <main v-if="list" class="library">
+    <p v-if="updateReady" class="update" role="status">
+      Une nouvelle version est prête.<button type="button" class="btn" @click="applyUpdate">Mettre à jour</button>
+    </p>
     <template v-if="current">
       <section v-if="!isSearching" class="current" :data-color="current.color">
         <RouterLink :to="{ name: 'piece', params: { id: current.id } }" class="head">
@@ -101,6 +105,9 @@ const titleSize = computed(() => {
       <RouterLink :to="{ name: 'add' }" class="btn" :class="{ solid: !current }">
         <AppIcon name="plus" />Ajouter un morceau
       </RouterLink>
+      <button v-if="canInstall" type="button" class="btn install" @click="install">
+        <AppIcon name="install" />Installer l'app
+      </button>
       <BackupPanel :piece-count="list.length" @restored="load" />
     </section>
   </main>
@@ -131,6 +138,12 @@ li { background: var(--piece); border-top: 2px solid var(--day); }
 .search:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
 .search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; font-size: 17px; outline: none; }
 .search input::placeholder { color: var(--day-muted); opacity: 1; }
+.update {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: calc(10px + env(safe-area-inset-top)) 20px 10px; background: var(--ink); color: #fff; font-size: 16px; line-height: 21px;
+}
+.update .btn { min-height: 48px; flex: none; color: var(--ink); font-size: 16px; }
+.install { width: 100%; margin-top: 8px; }
 .foot { padding: 20px 20px calc(28px + env(safe-area-inset-bottom)); }
 .empty { padding: calc(64px + env(safe-area-inset-top)) 20px 12px; }
 .empty p { margin-top: 16px; font-size: 18px; line-height: 26px; }
