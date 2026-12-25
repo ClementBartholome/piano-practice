@@ -14,9 +14,10 @@ npm run dev        # sur le PC
 npm run dev:lan    # accessible depuis le téléphone, sur le même Wi-Fi
 npm test
 npm run build
+npm run test:e2e   # après le build ; la première fois : npx playwright install chromium
 ```
 
-Chaque push sur `main` lance les tests et déploie sur GitHub Pages.
+Chaque push sur `main` lance tous ces tests et, s'ils passent, déploie sur GitHub Pages.
 
 ## Organisation
 
@@ -24,6 +25,7 @@ Chaque push sur `main` lance les tests et déploie sur GitHub Pages.
 - `src/infrastructure` : lecteur YouTube et IndexedDB (Dexie), derrière les interfaces du domaine ; installation et mises à jour de la PWA.
 - `src/features` : un dossier par écran, avec ses composables.
 - `src/ui` et `src/styles` : éléments visuels partagés.
+- `e2e` : l'app construite, jouée dans Chromium avec un faux lecteur YouTube et une bibliothèque fictive (Playwright). Couvre les parcours, le lecteur, la PWA et le rendu à la densité du téléphone.
 
 ## Habillage
 

@@ -6,7 +6,9 @@ App web pour travailler le piano avec des vidéos YouTube de type Synthesia : d�
 
 - Répondre en français. Code en anglais ; commentaires, textes de l'interface et messages de commit en français.
 - Donner les commandes pour PowerShell.
-- Avant de pousser : `npm test` puis `npm run build`. Un push sur `main` met l'app en ligne.
+- Avant de pousser : `npm test`, `npm run build`, puis `npm run test:e2e` (il teste `dist`, donc après le build). Un push sur `main` met l'app en ligne.
+- Pousser librement sur la branche de travail. Demander l'accord avant chaque push sur `main`.
+- Sous-agents : Opus pour celui qui code, Sonnet pour les autres (idées, UX, relecture).
 - Le dépôt est public : ni secret, ni donnée personnelle.
 
 ## Contexte d'usage
@@ -37,7 +39,7 @@ Style RPG 16 bits, façon Super Nintendo, choisi par l'utilisateur. Classes, uni
   - Ne rien superposer au lecteur : ses conditions d'utilisation l'interdisent.
   - Avant la première lecture, `seekTo` lance la vidéo. `started` dans `usePractice` gère ce cas.
   - Après un saut, l'ancienne position est encore annoncée un instant. `LoopController` attend, puis réessaie.
-  - YouTube bloque la lecture depuis les navigateurs hébergés dans le cloud (« confirm you're not a bot »). Tester avec un faux `iframe_api`, puis sur un vrai téléphone.
+  - YouTube bloque la lecture depuis les navigateurs hébergés dans le cloud (« confirm you're not a bot »). Tester avec le faux lecteur de `e2e/fakeYouTube.ts`, puis sur un vrai téléphone.
 - **Sauvegarde** : un champ ajouté à `Piece` ou `PracticeSession` doit être facultatif et vérifié dans `src/domain/backup.ts`, sinon les anciens fichiers ne se restaurent plus.
 - **Mises à jour** : après un déploiement, l'app déjà ouverte garde l'ancienne version jusqu'à « Mettre à jour » dans la bibliothèque. Le service worker n'existe pas avec `npm run dev` : tester avec `npm run build` puis `npm run preview`.
 - **App installée** : la couleur de la barre de navigation Android vient du manifeste enregistré à l'installation. Chrome la met à jour plus tard, de lui-même.

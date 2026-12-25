@@ -29,6 +29,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # Le parcours complet dans un vrai navigateur : s'il échoue, rien n'est mis en ligne.
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:e2e
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
